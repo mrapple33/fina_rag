@@ -1,0 +1,71 @@
+"""检索流程编排。
+
+load_session -> classify_intent
+    ├─ 不相关 -> chitchat -> save_session -> END
+    └─ 相关 -> [hybrid_search | hyde_search | mcp_web_search]  三路并行
+                  -> fusion -> rerank -> cliff_filter
+                        ├─ 有文档 -> build_prompt -> generate -> save_session -> END
+                        └─ 无文档 -> not_found -> save_session -> END
+"""
+
+from __future__ import annotations
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
+
+from api.graphs.retrieval import nodes
+from api.graphs.retrieval.state import RetrievalState
+
+PARALLEL_SEARCH_NODES = ["hybrid_search", "hyde_search", "mcp_web_search"]
+
+
+def route_by_intent(state: RetrievalState) -> list[Send] | str:
+    """相关则并行扇出到三路检索，不相关则走闲聊。"""
+    if not state.get("relevant"):
+        return "chitchat"
+    return [Send(name, state) for name in PARALLEL_SEARCH_NODES]
+
+
+def build_retrieval_graph():
+    graph = StateGraph(RetrievalState)
+
+    graph.add_node("load_session", nodes.load_session)
+    graph.add_node("classify_intent", nodes.classify_intent)
+    for name in PARALLEL_SEARCH_NODES:
+        graph.add_node(name, getattr(nodes, name))
+    graph.add_node("fusion", nodes.fusion)
+    graph.add_node("rerank", nodes.rerank)
+    graph.add_node("cliff_filter", nodes.cliff_filter)
+    graph.add_node("build_prompt", nodes.build_prompt)
+    graph.add_node("generate", nodes.generate)
+    graph.add_node("chitchat", nodes.chitchat)
+    graph.add_node("not_found", nodes.not_found)
+    graph.add_node("save_session", nodes.save_session)
+
+    graph.add_edge(START, "load_session")
+    graph.add_edge("load_session", "classify_intent")
+
+    # 相关则并行扇出到三路检索，不相关则走闲聊
+    graph.add_conditional_edges("classify_intent", route_by_intent)
+
+    for name in PARALLEL_SEARCH_NODES:
+        graph.add_edge(name, "fusion")
+
+    graph.add_edge("fusion", "rerank")
+    graph.add_edge("rerank", "cliff_filter")
+    graph.add_conditional_edges(
+        "cliff_filter",
+        nodes.route_after_filter,
+        {"build_prompt": "build_prompt", "not_found": "not_found"},
+    )
+
+    graph.add_edge("build_prompt", "generate")
+    graph.add_edge("generate", "save_session")
+    graph.add_edge("not_found", "save_session")
+    graph.add_edge("chitchat", "save_session")
+    graph.add_edge("save_session", END)
+
+    return graph.compile()
+
+
+retrieval_graph = build_retrieval_graph()
