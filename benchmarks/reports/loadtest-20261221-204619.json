@@ -1,0 +1,6460 @@
+{
+  "env": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cores": 8,
+    "total_gb": 15.625053405761719,
+    "free_gb": 0.9082565307617188,
+    "started_at": "2026-12-21 20:39:28 +0800",
+    "finished_at": "2026-12-21 20:46:19 +0800"
+  },
+  "plan": {
+    "levels": [
+      1,
+      2,
+      4
+    ],
+    "basis": "命令行 --levels 指定"
+  },
+  "args": {
+    "base_url": "http://127.0.0.1:8000",
+    "duration": 300.0,
+    "warmup": 15.0,
+    "levels": [
+      1,
+      2,
+      4
+    ],
+    "no_stream": false,
+    "stream_weight": 5,
+    "username": "admin",
+    "password": "admin123",
+    "read_timeout": 180.0,
+    "sample_interval": 5.0,
+    "seed": 20261221
+  },
+  "cases": [
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/health",
+      "weight": 15,
+      "expect": [
+        200
+      ],
+      "auth": false,
+      "bad_token": false,
+      "stream": false,
+      "note": "存活检查，无外部依赖"
+    },
+    {
+      "name": "auth_me",
+      "method": "GET",
+      "path": "/api/auth/me",
+      "weight": 20,
+      "expect": [
+        200
+      ],
+      "auth": true,
+      "bad_token": false,
+      "stream": false,
+      "note": "令牌校验"
+    },
+    {
+      "name": "chat_sessions",
+      "method": "GET",
+      "path": "/api/chat/sessions",
+      "weight": 20,
+      "expect": [
+        200
+      ],
+      "auth": true,
+      "bad_token": false,
+      "stream": false,
+      "note": "MongoDB 会话列表"
+    },
+    {
+      "name": "ingest_tasks",
+      "method": "GET",
+      "path": "/api/ingest/tasks?limit=20",
+      "weight": 15,
+      "expect": [
+        200
+      ],
+      "auth": true,
+      "bad_token": false,
+      "stream": false,
+      "note": "PostgreSQL 导入历史"
+    },
+    {
+      "name": "login",
+      "method": "POST",
+      "path": "/api/auth/login",
+      "weight": 5,
+      "expect": [
+        200
+      ],
+      "auth": false,
+      "bad_token": false,
+      "stream": false,
+      "note": "Argon2id 校验，CPU 密集"
+    },
+    {
+      "name": "unauthorized",
+      "method": "GET",
+      "path": "/api/auth/me",
+      "weight": 10,
+      "expect": [
+        401
+      ],
+      "auth": false,
+      "bad_token": true,
+      "stream": false,
+      "note": "无效令牌应返回 401"
+    },
+    {
+      "name": "chat_stream",
+      "method": "POST",
+      "path": "/api/chat/stream",
+      "weight": 5,
+      "expect": [
+        200
+      ],
+      "auth": true,
+      "bad_token": false,
+      "stream": true,
+      "note": "完整检索链路：意图 + 三路召回 + 融合 + 重排 + 生成，写入会话"
+    }
+  ],
+  "stages": [
+    {
+      "index": 1,
+      "concurrency": 1,
+      "seconds": 140.14102809999895,
+      "summary": {
+        "requests": 101,
+        "success": 101,
+        "failed": 0,
+        "success_rate": 100.0,
+        "qps": 0.7207025763214074,
+        "rps": 0.7207025763214074,
+        "p50": 8.046300004934892,
+        "p95": 195.14280000294093,
+        "p99": 30620.662899993476,
+        "avg": 1387.5108158417158,
+        "max": 48480.14189999958,
+        "ttft_p50": 21666.565099993022,
+        "ttft_p95": 43351.50049999356,
+        "ttft_p99": 43351.50049999356,
+        "ttft_samples": 5,
+        "bytes": 312611,
+        "throughput_kbps": 2.178406879316324,
+        "codes": {
+          "200": 87,
+          "401": 14
+        },
+        "errors": {}
+      },
+      "samples": [
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.914900002011564,
+          "ttft_ms": null,
+          "bytes": 10051,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.775799994007684,
+          "ttft_ms": null,
+          "bytes": 10051,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.935299999895506,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.25289999920642,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.333100005576853,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 79.97900000191294,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 82.30319999711355,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.447699998621829,
+          "ttft_ms": null,
+          "bytes": 10051,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.624900001042988,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.22469999891473,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.485699996119365,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 80.79590000124881,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 29635.620199995174,
+          "ttft_ms": 21666.565099993022,
+          "bytes": 23093,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.329499999992549,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.705600000510458,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.606800001056399,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.151199999498203,
+          "ttft_ms": null,
+          "bytes": 10264,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 39.10149999865098,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.329400006914511,
+          "ttft_ms": null,
+          "bytes": 10264,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.85820000176318,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.462000000989065,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.157500000379514,
+          "ttft_ms": null,
+          "bytes": 10264,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 36.39229999680538,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.368300000554882,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.837800003064331,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.670400001690723,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.677000001014676,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.7440999987884425,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.106799999950454,
+          "ttft_ms": null,
+          "bytes": 10264,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.851799996686168,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.553599996143021,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30.66709999984596,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25622.84550000186,
+          "ttft_ms": 20772.96760000172,
+          "bytes": 18237,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.444200001074933,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.128899997042026,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.304599996539764,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.683499996142928,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.57899999798974,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 104.3264999971143,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 15.52079999964917,
+          "ttft_ms": null,
+          "bytes": 10489,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 46.304900002724025,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.233400004333816,
+          "ttft_ms": null,
+          "bytes": 10489,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.458999997761566,
+          "ttft_ms": null,
+          "bytes": 10489,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.437399999413174,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 89.07560000079684,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.113099996582605,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.299100001342595,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.248300000152085,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.64870000036899,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.7593000019551255,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.747100003645755,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 42.40180000488181,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.798000002163462,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25.171799999952782,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.583300000580493,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 3628.6713000008604,
+          "ttft_ms": 1866.1133000059635,
+          "bytes": 1386,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.987100002646912,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 68.40329999977257,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30.590900001698174,
+          "ttft_ms": null,
+          "bytes": 10672,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 15.26939999894239,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 73.84219999948982,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 195.14280000294093,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 47.57889999746112,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 61.86880000313977,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.36329999967711,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.938500004063826,
+          "ttft_ms": null,
+          "bytes": 10672,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.04980000370415,
+          "ttft_ms": null,
+          "bytes": 10672,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.14780000312021,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 39.22869999951217,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30620.662899993476,
+          "ttft_ms": 29900.433999995585,
+          "bytes": 8523,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.58289999794215,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.642600001010578,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.742499997722916,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 113.01280000043334,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.57039999717381,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 94.25180000107503,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.479499995999504,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.978499997989275,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.716200004622806,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.680599999730475,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30.266399997344706,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.35449999733828,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.318599997030105,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.866600000241306,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 32.81119999883231,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.046300004934892,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.936499997915234,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.566499996348284,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 63.157099997624755,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.352800003194716,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.223599997814745,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.382300001452677,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.076600005850196,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.781299998285249,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.225500004598871,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.911000003630761,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 76.68940000439761,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.543400002352428,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 1,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.964700005075429,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.194699996034615,
+          "ttft_ms": null,
+          "bytes": 10888,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 1,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 48480.14189999958,
+          "ttft_ms": 43351.50049999356,
+          "bytes": 18346,
+          "error": null
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "concurrency": 2,
+      "seconds": 120.19326519999595,
+      "summary": {
+        "requests": 238,
+        "success": 238,
+        "failed": 0,
+        "success_rate": 100.0,
+        "qps": 1.9801442252523815,
+        "rps": 1.9801442252523815,
+        "p50": 8.198199997423217,
+        "p95": 99.89590000623139,
+        "p99": 33675.42410000169,
+        "avg": 959.3003920166697,
+        "max": 43633.21890000225,
+        "ttft_p50": 24935.229399998207,
+        "ttft_p95": 34923.41529999976,
+        "ttft_p99": 34923.41529999976,
+        "ttft_samples": 9,
+        "bytes": 741622,
+        "throughput_kbps": 6.02563074702978,
+        "codes": {
+          "200": 211,
+          "401": 27
+        },
+        "errors": {}
+      },
+      "samples": [
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.625400001415983,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.64230000297539,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.12059999932535,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.360499996342696,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.986099997651763,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.504499993752688,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 95.08389999973588,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.374599995382596,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.55450000037672,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.687700003269129,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.524500000930857,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 98.9696999968146,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.666700003843289,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.278299993544351,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.645999998843763,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.989799997536466,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 84.19059999869205,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.929100000998005,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.894699999771547,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.235299996973481,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30.77149999444373,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.648100000456907,
+          "ttft_ms": null,
+          "bytes": 11113,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 84.36720000463538,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 52.23739999928512,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.852499999396969,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 9.30299999890849,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.849300003726967,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 30.00080000492744,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.175999998988118,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.0035999995307066,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 99.89590000623139,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.082299994886853,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.163299997861031,
+          "ttft_ms": null,
+          "bytes": 11281,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.017300001985859,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 2975.1132000019425,
+          "ttft_ms": 1538.956500000495,
+          "bytes": 1365,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 81.80139999603853,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 17456.820500003232,
+          "ttft_ms": 16725.445200005197,
+          "bytes": 8447,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.976599994231947,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.899400003021583,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.942299999645911,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.2355000009411,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.5997999990941025,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.504200006020255,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.781399999454152,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.618800002499484,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.468700001074467,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.227399998053443,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.8621999999159,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.470599997555837,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.046700000297278,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.528099994990043,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 90.77879999676952,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.067099996376783,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.853100003150757,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 26.78649999870686,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 75.11640000302577,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.393000000272878,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.897400003159419,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.965100001252722,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.9194000025163405,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 41.0591999971075,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.315499998687301,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.231200000911485,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.223700002010446,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.581799997249618,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 36.455599998589605,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.429699995962437,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 87.55700000619981,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23.308399999223184,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.3301000011269934,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.978299999900628,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.70459999673767,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.9017000059830025,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 42.06040000281064,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.943999997049104,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.979299996397458,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.344800003920682,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.54490000003716,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.076799996662885,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.443100003816653,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.810599999676924,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.198199997423217,
+          "ttft_ms": null,
+          "bytes": 11680,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 3744.118900001922,
+          "ttft_ms": 2039.771900002961,
+          "bytes": 1581,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.920299998251721,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 43.31839999940712,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 47.32789999980014,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.57870000274852,
+          "ttft_ms": null,
+          "bytes": 11863,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.338200000755023,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.958800004213117,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.938099999388214,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.206600003584754,
+          "ttft_ms": null,
+          "bytes": 11863,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 90.24130000034347,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.088799996883608,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 83.55540000047768,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.670299998309929,
+          "ttft_ms": null,
+          "bytes": 11863,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.400400002254173,
+          "ttft_ms": null,
+          "bytes": 11863,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.450699999229982,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.487000002991408,
+          "ttft_ms": null,
+          "bytes": 11863,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 36.36310000001686,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.804500000725966,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 44.66819999652216,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.45529999746941,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.408500001474749,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.216400001198053,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 40.350900002522394,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 40964.86329999607,
+          "ttft_ms": 34923.41529999976,
+          "bytes": 21662,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.920899999386165,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.077999998524319,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.231299997831229,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.449299998872448,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.211499996425118,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.068699996627402,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.229799997527152,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.397199995291885,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 72.23199999862118,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.7195999983814545,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.961099999898579,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.779700001876336,
+          "ttft_ms": null,
+          "bytes": 12073,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.902600005560089,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 31357.22469999746,
+          "ttft_ms": 26447.381599995424,
+          "bytes": 18153,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.096099994669203,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.466200000431854,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.820799997309223,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.186300000990741,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.841799997957423,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 45.039800002996344,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.5917999998200685,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23.89720000064699,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 40.64059999655001,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.039999997185078,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 89.8174999965704,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 53.6562999986927,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.596900000062305,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.818899997393601,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.958400001574773,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.281700000632554,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.150599994929507,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.304099995759316,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.0471000033430755,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.436200000985991,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 22.86399999866262,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.412900002032984,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.852400001662318,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.831200003740378,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.8073000036529265,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.68039999861503,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.921000003581867,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.838700006075669,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.126100001391023,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 22.04830000118818,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.582300000241958,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 75.5360000039218,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.174499995016959,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 87.52110000204993,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.981300001323689,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.7558999983011745,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23.778000002494082,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.436600004439242,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.230500002857298,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 27.30159999919124,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.7127000002074055,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.746299997554161,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.238399998343084,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.38320000184467,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.62009999784641,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.441099994641263,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.750900003477,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.455799998249859,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.8799000000581145,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.621600001177285,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 40.67860000213841,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.016700001258869,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.170699998619966,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 83.04900000075577,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.484599998861086,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.209299998066854,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.557900000188965,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.894699999771547,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.258899997395929,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.94900000578491,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.389699997205753,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.120800000848249,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.879000000481028,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 32.38460000284249,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.78299999749288,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.763400000229012,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.983499999681953,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.993299997295253,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.476799997268245,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.41130000440171,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.2290999994729646,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23.389699999825098,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.618999995931517,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.7444000010727905,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.485699996526819,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 22.66310000413796,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.412799993995577,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 91.62510000169277,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 166.74590000184253,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.20229999528965,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.580600002256688,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.685500004095957,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.149499997263774,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 17.02870000008261,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.111800001235679,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.608199997979682,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.265600000915583,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.063000000722241,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 37.65920000296319,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.979299996804912,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.54939999448834,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 96.37439999642083,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.742300004290882,
+          "ttft_ms": null,
+          "bytes": 12298,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25.88879999530036,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 29747.912499995437,
+          "ttft_ms": 24935.229399998207,
+          "bytes": 18368,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.575600003998261,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.274200001731515,
+          "ttft_ms": null,
+          "bytes": 12523,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 46.155199997883756,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.436499996401835,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.595599996217061,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.434100003389176,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25.785300000279676,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 2,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.142500002169982,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 20362.890700002026,
+          "ttft_ms": 19694.190599999274,
+          "bytes": 8157,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 117.21939999551978,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.195599999453407,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.13510000059614,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.375600001774728,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.4151999981259,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.00810000189813,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.019200002716389,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 27.805700003227685,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.223900000099093,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.095800003095064,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.078000002366025,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.677999994484708,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 33675.42410000169,
+          "ttft_ms": 26264.13560000219,
+          "bytes": 20923,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 2,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 43633.21890000225,
+          "ttft_ms": 33356.73230000248,
+          "bytes": 26041,
+          "error": null
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "concurrency": 4,
+      "seconds": 122.53471029999491,
+      "summary": {
+        "requests": 243,
+        "success": 243,
+        "failed": 0,
+        "success_rate": 100.0,
+        "qps": 1.9831115559426111,
+        "rps": 1.9831115559426111,
+        "p50": 9.84479999897303,
+        "p95": 3989.963500003796,
+        "p99": 44665.307999996,
+        "avg": 1894.8841135801702,
+        "max": 60302.56039999949,
+        "ttft_p50": 30818.018999998458,
+        "ttft_p95": 52088.72059999703,
+        "ttft_p99": 52088.72059999703,
+        "ttft_samples": 13,
+        "bytes": 1255884,
+        "throughput_kbps": 10.00899431473215,
+        "codes": {
+          "401": 23,
+          "200": 220
+        },
+        "errors": {}
+      },
+      "samples": [
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 168.703799994546,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 169.6762999999919,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 171.49829999834765,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 172.85960000299383,
+          "ttft_ms": null,
+          "bytes": 13003,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.904300000926014,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.48520000121789,
+          "ttft_ms": null,
+          "bytes": 13003,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.121900003170595,
+          "ttft_ms": null,
+          "bytes": 13003,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.51250000030268,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.379100003803615,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 39.72470000007888,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 49.87589999655029,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.859400001820177,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 46.35099999723025,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 15.861499996390194,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.621500001230743,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.013800002227072,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.77000000118278,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.005000004544854,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.760800000047311,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.425799999618903,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.189599997014739,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.099000002199318,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 17.65049999812618,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.708200002729427,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.876599997573067,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.055899999220856,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 8.004199997230899,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 29.538199996750336,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.306500004138798,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 43.40389999561012,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.01279999804683,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.90430000051856,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 88.85309999459423,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.813700005295686,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.712200000649318,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 45.53019999730168,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.298499997181352,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 51.475100000971,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.970299998414703,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.736999997287057,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.998199999856297,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.065499997930601,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 33.11549999489216,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.57220000156667,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.19520000409102,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.908199997677002,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.282800001325086,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 119.84339999617077,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 98.54880000057165,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 43.7584000028437,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.28489999671001,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.940700002014637,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 8.524800003215205,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.419599999091588,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.925400001113303,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.761700002243742,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.735400002275128,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 48.93879999872297,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 8.285099997010548,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.36880000558449,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 55.17150000378024,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.87169999704929,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 32.693299996026326,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.99900000251364,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.726400000043213,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.486400002671871,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.904300000926014,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.37310000153957,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 15.219800006889272,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.275700002443045,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.36839999910444,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.436000000685453,
+          "ttft_ms": null,
+          "bytes": 13171,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.9781999957049266,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 42.31840000284137,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14.034500003617723,
+          "ttft_ms": null,
+          "bytes": 13339,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 101.44059999583988,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.196000005933456,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.008999994199257,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.845699998782948,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 8.130500005790964,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.629300005850382,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.153900002886076,
+          "ttft_ms": null,
+          "bytes": 13339,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 4.946399996697437,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.411799993657041,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.209899999201298,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 87.40910000051372,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 95.20250000059605,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 100.45489999902202,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.27760000154376,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 78.17110000178218,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.53980000060983,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.21529999707127,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.092500000202563,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.371300005412195,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.617999996407889,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.983900002320297,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.732400000852067,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.538900001440197,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.741900001245085,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.254300002998207,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.761500001535751,
+          "ttft_ms": null,
+          "bytes": 13507,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.314199996471871,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.438699998194352,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.371700004616287,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.790600000182167,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.145700000866782,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 14458.169700003054,
+          "ttft_ms": 13820.486800002982,
+          "bytes": 8264,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.077300000470132,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25.552400002197828,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.115600005316082,
+          "ttft_ms": null,
+          "bytes": 13723,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.167799998773262,
+          "ttft_ms": null,
+          "bytes": 13723,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.284899999736808,
+          "ttft_ms": null,
+          "bytes": 13723,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 21.77339999616379,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.077499994717073,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.595699998200871,
+          "ttft_ms": null,
+          "bytes": 13723,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.4727000028360635,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.451100006117485,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 39687.259899998026,
+          "ttft_ms": 35153.05999999691,
+          "bytes": 16864,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.93250000081025,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.42959999863524,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 4.67699999717297,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.617099996830802,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.149299995740876,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.803299996245187,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.717999993881676,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.650499996496364,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 49.24640000535874,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.2583000001031905,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.386499997868668,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 105.49380000156816,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.008000000496395,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.432300001208205,
+          "ttft_ms": null,
+          "bytes": 13942,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.344399997033179,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 26543.06770000403,
+          "ttft_ms": 25784.186600001703,
+          "bytes": 9462,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 168.85230000480078,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.749299999792129,
+          "ttft_ms": null,
+          "bytes": 14173,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.7157999981427565,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.193299996084534,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.132999999565072,
+          "ttft_ms": null,
+          "bytes": 14173,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.447799994726665,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.020600001851562,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.409100002609193,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.71410000056494,
+          "ttft_ms": null,
+          "bytes": 14173,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 26.588200002152007,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.482699995103758,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.006100000988226,
+          "ttft_ms": null,
+          "bytes": 14173,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.635300000198185,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 46.0938999967766,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.558099998277612,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 42936.636800004635,
+          "ttft_ms": 33849.22450000158,
+          "bytes": 22638,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.801799994718749,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.021799996437039,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 98.78020000178367,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.33460000611376,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.557100002188236,
+          "ttft_ms": null,
+          "bytes": 14392,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.904099998995662,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.842599996365607,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.30949999706354,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.128000000899192,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.8532999973976985,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.818100003234576,
+          "ttft_ms": null,
+          "bytes": 14392,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.452499997976702,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 3989.963500003796,
+          "ttft_ms": 2306.5548000013223,
+          "bytes": 1143,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 88.41769999708049,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23.971700000402052,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.106699998781551,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 60302.56039999949,
+          "ttft_ms": 52088.72059999703,
+          "bytes": 25282,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.396699995093513,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 25.784800003748387,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.978299996466376,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 27.679799997713417,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.00910000159638,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.218399998440873,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 41.86130000016419,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 13.315500000317115,
+          "ttft_ms": null,
+          "bytes": 14788,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.674200002569705,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.6413000022294,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 38856.026599998586,
+          "ttft_ms": 30818.018999998458,
+          "bytes": 23506,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 94.51009999611415,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 44075.5902000019,
+          "ttft_ms": 37412.968100004946,
+          "bytes": 21904,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.392100000695791,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.415900003456045,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 7.383299998764414,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.34639999771025,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.844899995485321,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.644900000537746,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 96.68040000542533,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 35.538500000257045,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.622000001196284,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.358300005667843,
+          "ttft_ms": null,
+          "bytes": 15232,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.611499997437932,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.143399994878564,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.949200000031851,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.151199995656498,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 12.076599996362347,
+          "ttft_ms": null,
+          "bytes": 15232,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.261499995365739,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.010000005422626,
+          "ttft_ms": null,
+          "bytes": 15232,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.789999999455176,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.124099996872246,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.844499999715481,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.5813000003108755,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.102300002065022,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 21.983299993735272,
+          "ttft_ms": null,
+          "bytes": 15232,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.659500002569985,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.578900000022259,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.648899998050183,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.303000001935288,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.128399996669032,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.050399999774527,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.302900001988746,
+          "ttft_ms": null,
+          "bytes": 15232,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.057800001348369,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 45821.9179000007,
+          "ttft_ms": 40371.278699996765,
+          "bytes": 19839,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.411499998648651,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.455099999380764,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.492199998523574,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.723099995928351,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 6.976200005738065,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 17.207800003234297,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.190300002344884,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 5.778700004157145,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.749700002430473,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.287000004609581,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.798600000271108,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "login",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 76.25939999707043,
+          "ttft_ms": null,
+          "bytes": 282,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.124499996891245,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.102699998242315,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.84479999897303,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 10.297000000718981,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 24.842699996952433,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "unauthorized",
+          "stage": 3,
+          "status": 401,
+          "ok": true,
+          "latency_ms": 5.891799999517389,
+          "ttft_ms": null,
+          "bytes": 31,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 43.83539999980712,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 8.411700000579003,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 26.964799995766953,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "ingest_tasks",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 28.27590000379132,
+          "ttft_ms": null,
+          "bytes": 2488,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.472199999843724,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 9.494400001130998,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "health",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 7.073000000673346,
+          "ttft_ms": null,
+          "bytes": 36,
+          "error": null
+        },
+        {
+          "case": "chat_sessions",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 11.93980000243755,
+          "ttft_ms": null,
+          "bytes": 15457,
+          "error": null
+        },
+        {
+          "case": "auth_me",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 6.376600002113264,
+          "ttft_ms": null,
+          "bytes": 92,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 44665.307999996,
+          "ttft_ms": 36129.0280999965,
+          "bytes": 23710,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 23311.21699999494,
+          "ttft_ms": 15245.087299997977,
+          "bytes": 25627,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 35380.950999999186,
+          "ttft_ms": 26673.414600001706,
+          "bytes": 27348,
+          "error": null
+        },
+        {
+          "case": "chat_stream",
+          "stage": 3,
+          "status": 200,
+          "ok": true,
+          "latency_ms": 35486.34509999829,
+          "ttft_ms": 29941.49190000462,
+          "bytes": 19883,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "t": 44145.7460685,
+      "cpu": 53.28125,
+      "free_gb": 0.9245834350585938
+    },
+    {
+      "t": 44150.7469939,
+      "cpu": 28.046875000000004,
+      "free_gb": 0.97308349609375
+    },
+    {
+      "t": 44155.7580607,
+      "cpu": 34.345794392523366,
+      "free_gb": 1.0336189270019531
+    },
+    {
+      "t": 44160.7610776,
+      "cpu": 30.390625000000004,
+      "free_gb": 2.5499420166015625
+    },
+    {
+      "t": 44165.7762135,
+      "cpu": 16.355140186915882,
+      "free_gb": 2.5432662963867188
+    },
+    {
+      "t": 44170.7797568,
+      "cpu": 42.10937500000001,
+      "free_gb": 3.137481689453125
+    },
+    {
+      "t": 44175.7854489,
+      "cpu": 25.77881619937694,
+      "free_gb": 3.0859222412109375
+    },
+    {
+      "t": 44180.8008556,
+      "cpu": 21.06697819314641,
+      "free_gb": 3.0891265869140625
+    },
+    {
+      "t": 44185.8158147,
+      "cpu": 20.366043613707163,
+      "free_gb": 3.0708656311035156
+    },
+    {
+      "t": 44190.829732,
+      "cpu": 27.336448598130836,
+      "free_gb": 3.1114425659179688
+    },
+    {
+      "t": 44195.8418809,
+      "cpu": 21.953124999999996,
+      "free_gb": 3.0726547241210938
+    },
+    {
+      "t": 44200.8484791,
+      "cpu": 14.018691588785048,
+      "free_gb": 3.0673446655273438
+    },
+    {
+      "t": 44205.8587931,
+      "cpu": 22.929687499999996,
+      "free_gb": 2.8461036682128906
+    },
+    {
+      "t": 44210.8657047,
+      "cpu": 28.232087227414326,
+      "free_gb": 2.761821746826172
+    },
+    {
+      "t": 44215.8712557,
+      "cpu": 60.8984375,
+      "free_gb": 2.4054603576660156
+    },
+    {
+      "t": 44220.8793841,
+      "cpu": 43.80841121495327,
+      "free_gb": 1.9387550354003906
+    },
+    {
+      "t": 44225.8912068,
+      "cpu": 36.0981308411215,
+      "free_gb": 1.8640785217285156
+    },
+    {
+      "t": 44230.8929892,
+      "cpu": 85.5078125,
+      "free_gb": 0.8461875915527344
+    },
+    {
+      "t": 44235.9005382,
+      "cpu": 99.84375,
+      "free_gb": 0.8015975952148438
+    },
+    {
+      "t": 44240.9036867,
+      "cpu": 83.4375,
+      "free_gb": 1.3792877197265625
+    },
+    {
+      "t": 44245.9077556,
+      "cpu": 24.22118380062306,
+      "free_gb": 1.6094169616699219
+    },
+    {
+      "t": 44250.9132456,
+      "cpu": 32.30468749999999,
+      "free_gb": 0.973968505859375
+    },
+    {
+      "t": 44255.9229857,
+      "cpu": 28.465732087227412,
+      "free_gb": 1.38397216796875
+    },
+    {
+      "t": 44260.9310092,
+      "cpu": 36.79687499999999,
+      "free_gb": 2.5399017333984375
+    },
+    {
+      "t": 44265.9425463,
+      "cpu": 34.112149532710276,
+      "free_gb": 2.3958511352539062
+    },
+    {
+      "t": 44270.951192,
+      "cpu": 48.51562499999999,
+      "free_gb": 2.4102096557617188
+    },
+    {
+      "t": 44275.9661445,
+      "cpu": 87.5778816199377,
+      "free_gb": 1.6690216064453125
+    },
+    {
+      "t": 44280.9775668,
+      "cpu": 53.465732087227416,
+      "free_gb": 1.476165771484375
+    },
+    {
+      "t": 44285.9791921,
+      "cpu": 21.6796875,
+      "free_gb": 1.689361572265625
+    },
+    {
+      "t": 44290.9835741,
+      "cpu": 16.6015625,
+      "free_gb": 1.7496604919433594
+    },
+    {
+      "t": 44295.9850547,
+      "cpu": 19.275700934579444,
+      "free_gb": 1.7451438903808594
+    },
+    {
+      "t": 44300.9933181,
+      "cpu": 22.812500000000004,
+      "free_gb": 1.730712890625
+    },
+    {
+      "t": 44306.0066881,
+      "cpu": 24.532710280373838,
+      "free_gb": 1.8337821960449219
+    },
+    {
+      "t": 44311.0189789,
+      "cpu": 24.532710280373838,
+      "free_gb": 2.471027374267578
+    },
+    {
+      "t": 44316.0256459,
+      "cpu": 22.8515625,
+      "free_gb": 2.624614715576172
+    },
+    {
+      "t": 44321.0338106,
+      "cpu": 14.680685358255452,
+      "free_gb": 2.6433181762695312
+    },
+    {
+      "t": 44326.0487578,
+      "cpu": 19.742990654205606,
+      "free_gb": 2.638530731201172
+    },
+    {
+      "t": 44331.058759,
+      "cpu": 25.429687499999996,
+      "free_gb": 2.5888404846191406
+    },
+    {
+      "t": 44336.0655581,
+      "cpu": 24.727414330218068,
+      "free_gb": 2.566253662109375
+    },
+    {
+      "t": 44341.0701509,
+      "cpu": 17.109375000000004,
+      "free_gb": 2.5808639526367188
+    },
+    {
+      "t": 44346.071929,
+      "cpu": 22.968750000000004,
+      "free_gb": 2.5869789123535156
+    },
+    {
+      "t": 44351.0746442,
+      "cpu": 22.031250000000004,
+      "free_gb": 2.583690643310547
+    },
+    {
+      "t": 44356.0862519,
+      "cpu": 28.27102803738317,
+      "free_gb": 2.5679397583007812
+    },
+    {
+      "t": 44361.088831,
+      "cpu": 23.984375000000004,
+      "free_gb": 2.549560546875
+    },
+    {
+      "t": 44366.0965497,
+      "cpu": 27.8816199376947,
+      "free_gb": 2.5612030029296875
+    },
+    {
+      "t": 44371.0985522,
+      "cpu": 23.750000000000004,
+      "free_gb": 2.5606956481933594
+    },
+    {
+      "t": 44376.1139486,
+      "cpu": 21.72897196261683,
+      "free_gb": 2.543018341064453
+    },
+    {
+      "t": 44381.1226534,
+      "cpu": 28.867187500000004,
+      "free_gb": 2.466510772705078
+    },
+    {
+      "t": 44386.1278513,
+      "cpu": 26.246105919003114,
+      "free_gb": 2.4825057983398438
+    },
+    {
+      "t": 44391.1388221,
+      "cpu": 22.0703125,
+      "free_gb": 2.6236190795898438
+    },
+    {
+      "t": 44396.1529215,
+      "cpu": 28.504672897196258,
+      "free_gb": 2.5861778259277344
+    },
+    {
+      "t": 44401.1595584,
+      "cpu": 20.48286604361371,
+      "free_gb": 2.578216552734375
+    },
+    {
+      "t": 44406.173281,
+      "cpu": 34.38473520249221,
+      "free_gb": 2.5757102966308594
+    },
+    {
+      "t": 44411.178735,
+      "cpu": 27.421874999999996,
+      "free_gb": 2.5926475524902344
+    },
+    {
+      "t": 44416.1941038,
+      "cpu": 22.624610591900307,
+      "free_gb": 2.5956573486328125
+    },
+    {
+      "t": 44421.1977232,
+      "cpu": 19.921875,
+      "free_gb": 2.591217041015625
+    },
+    {
+      "t": 44426.203152,
+      "cpu": 23.671874999999996,
+      "free_gb": 2.5611953735351562
+    },
+    {
+      "t": 44431.2133538,
+      "cpu": 31.42523364485982,
+      "free_gb": 2.5552825927734375
+    },
+    {
+      "t": 44436.2267172,
+      "cpu": 24.260124610591905,
+      "free_gb": 2.5522727966308594
+    },
+    {
+      "t": 44441.2375802,
+      "cpu": 20.249221183800625,
+      "free_gb": 2.5464324951171875
+    },
+    {
+      "t": 44446.2468792,
+      "cpu": 28.007812499999996,
+      "free_gb": 2.4847488403320312
+    },
+    {
+      "t": 44451.2524007,
+      "cpu": 30.179127725856702,
+      "free_gb": 2.535655975341797
+    },
+    {
+      "t": 44456.2642255,
+      "cpu": 29.296875,
+      "free_gb": 2.549835205078125
+    },
+    {
+      "t": 44461.279274,
+      "cpu": 28.465732087227412,
+      "free_gb": 2.541027069091797
+    },
+    {
+      "t": 44466.2929921,
+      "cpu": 28.504672897196258,
+      "free_gb": 2.5451202392578125
+    },
+    {
+      "t": 44471.3077844,
+      "cpu": 24.961059190031154,
+      "free_gb": 2.5313568115234375
+    },
+    {
+      "t": 44476.320729,
+      "cpu": 28.81619937694704,
+      "free_gb": 2.5320777893066406
+    },
+    {
+      "t": 44481.322153,
+      "cpu": 23.320312499999996,
+      "free_gb": 2.5388565063476562
+    },
+    {
+      "t": 44486.3371024,
+      "cpu": 27.453271028037385,
+      "free_gb": 2.534404754638672
+    },
+    {
+      "t": 44491.3433851,
+      "cpu": 21.6796875,
+      "free_gb": 2.554065704345703
+    },
+    {
+      "t": 44496.3505,
+      "cpu": 23.09190031152648,
+      "free_gb": 2.5445213317871094
+    },
+    {
+      "t": 44501.3658863,
+      "cpu": 19.431464174454828,
+      "free_gb": 2.531536102294922
+    },
+    {
+      "t": 44506.374228,
+      "cpu": 22.0703125,
+      "free_gb": 2.5333709716796875
+    },
+    {
+      "t": 44511.3796667,
+      "cpu": 19.781931464174452,
+      "free_gb": 2.5230636596679688
+    },
+    {
+      "t": 44516.391785,
+      "cpu": 27.10280373831776,
+      "free_gb": 2.5636558532714844
+    },
+    {
+      "t": 44521.4080488,
+      "cpu": 24.376947040498443,
+      "free_gb": 2.5836105346679688
+    },
+    {
+      "t": 44526.4225681,
+      "cpu": 22.663551401869164,
+      "free_gb": 2.5769424438476562
+    },
+    {
+      "t": 44531.4314101,
+      "cpu": 21.171874999999996,
+      "free_gb": 2.5672569274902344
+    },
+    {
+      "t": 44536.4331639,
+      "cpu": 19.101562500000004,
+      "free_gb": 2.5764808654785156
+    },
+    {
+      "t": 44541.4461433,
+      "cpu": 17.912772585669778,
+      "free_gb": 2.5484542846679688
+    },
+    {
+      "t": 44546.45548,
+      "cpu": 18.457943925233643,
+      "free_gb": 2.538433074951172
+    },
+    {
+      "t": 44551.4650666,
+      "cpu": 20.429687500000004,
+      "free_gb": 2.540252685546875
+    },
+    {
+      "t": 44551.7163609,
+      "cpu": 20.3125,
+      "free_gb": 2.540332794189453
+    }
+  ]
+}

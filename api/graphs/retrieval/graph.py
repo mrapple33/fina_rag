@@ -26,10 +26,13 @@ def route_by_intent(state: RetrievalState) -> list[Send] | str:
     return [Send(name, state) for name in PARALLEL_SEARCH_NODES]
 
 
-def build_retrieval_graph():
+def build_retrieval_graph(*, persist_session: bool = True):
+    """无会话模式由调用方提供 history，仅返回本轮状态，不访问会话库。"""
     graph = StateGraph(RetrievalState)
 
-    graph.add_node("load_session", nodes.load_session)
+    if persist_session:
+        graph.add_node("load_session", nodes.load_session)
+        graph.add_node("save_session", nodes.save_session)
     graph.add_node("classify_intent", nodes.classify_intent)
     for name in PARALLEL_SEARCH_NODES:
         graph.add_node(name, getattr(nodes, name))
@@ -40,10 +43,12 @@ def build_retrieval_graph():
     graph.add_node("generate", nodes.generate)
     graph.add_node("chitchat", nodes.chitchat)
     graph.add_node("not_found", nodes.not_found)
-    graph.add_node("save_session", nodes.save_session)
-
-    graph.add_edge(START, "load_session")
-    graph.add_edge("load_session", "classify_intent")
+    if persist_session:
+        graph.add_edge(START, "load_session")
+        graph.add_edge("load_session", "classify_intent")
+        graph.add_edge("save_session", END)
+    else:
+        graph.add_edge(START, "classify_intent")
 
     # 相关则并行扇出到三路检索，不相关则走闲聊
     graph.add_conditional_edges("classify_intent", route_by_intent)
@@ -60,10 +65,8 @@ def build_retrieval_graph():
     )
 
     graph.add_edge("build_prompt", "generate")
-    graph.add_edge("generate", "save_session")
-    graph.add_edge("not_found", "save_session")
-    graph.add_edge("chitchat", "save_session")
-    graph.add_edge("save_session", END)
+    for terminal in ("generate", "not_found", "chitchat"):
+        graph.add_edge(terminal, "save_session" if persist_session else END)
 
     return graph.compile()
 

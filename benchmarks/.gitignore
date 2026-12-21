@@ -1,0 +1,2 @@
+reports/ragas-*/vectors.json
+ragas_eval/.venv/

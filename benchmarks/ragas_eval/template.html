@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fina · 金融知识库评估</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 22px 100px;max-width:1140px;background:#f3f6f7;color:#142e3d;font:15px/1.75 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.hero,article,section,.kinds,.scroll{background:white;border:1px solid #dfe6ea;border-radius:12px}
+.hero{background:#0d3040;color:white;padding:32px 36px;border:0;border-top:4px solid #dabb80}
+.hero small{color:#e6c585;letter-spacing:1px}.hero p{margin:4px 0;color:#cee2e7}
+h1{font-size:clamp(25px,4vw,36px);margin:8px 0 0;font-family:"Songti SC",SimSun,serif}
+h2{font-size:20px;margin:26px 0 12px}h3{margin:7px 0 16px;font-size:17px}
+h4{margin:14px 0 5px;color:#24596a}
+small{display:block;color:#607784;font-size:12px}header{font-weight:600;color:#116c64;font-size:13px}
+.scroll{overflow:auto}table{width:100%;border-spacing:0;text-align:right;white-space:nowrap}th,td{padding:10px 14px;border-bottom:1px solid #edf1f3}
+th{font-size:14px;font-weight:600}th:first-child,td:first-child{text-align:left}
+tbody tr:last-child td{border:0}tbody tr:hover,h2+.scroll tbody tr:first-child{background:#e8f4f1;color:#075e56;font-weight:600}
+section,article,.kinds{padding:12px 24px}article{padding:21px 24px;margin-top:14px;scroll-margin-top:100px}
+p{margin:10px 0}.kinds{margin-top:10px}summary{cursor:pointer;color:#28566a;padding:3px 0}
+summary:hover,a,b{color:#057066}a{font-weight:600;text-underline-offset:3px}
+nav{display:flex;align-items:center;gap:15px;flex-wrap:wrap;background:#f3f6f7f5;position:sticky;top:0;padding:10px 0;font-size:14px}
+button,select{cursor:pointer;color:inherit;font:inherit;border:1px solid #d8e2e5;background:white;padding:6px 12px;border-radius:8px}
+button{color:white;background:#096960;border-color:#096960}#count{margin-left:auto;color:#607784}
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;font-weight:600;font-size:17px}
+.vals small{font-weight:400}.note{border-left:3px solid #dab678;padding:4px 12px;margin:14px 0}
+article details{padding:6px 0;border-top:1px solid #e6ecef}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8;font-family:inherit;padding:15px;background:#f6f8fa;border-radius:8px;margin:8px 0}
+@media(max-width:650px){body{padding:14px 10px 60px}.hero,article,.kinds,section{padding:16px}nav{gap:8px;position:static}.vals{font-size:15px}pre{padding:10px}ul,ol{padding-left:22px}}
+@media print{body{background:white;padding:0}nav{display:none}.scroll{overflow:visible}td,th{padding:3px;font-size:10px}small{font-size:9px}article{break-before:page}}
+</style>
+<body>
+<!-- report -->
+<script>
+const select=document.querySelector('#domain'), miss=document.querySelector('#miss'), order=document.querySelector('#order')
+const main=document.querySelector('main'), cards=Array.from(main.children)
+function update(){
+  const sorted=cards.slice()
+  if(order.checked) sorted.sort((a,b)=>Number(a.dataset.score)-Number(b.dataset.score))
+  for(const a of sorted){
+    a.hidden=!!((select.value && select.value!==a.dataset.domain)||(miss.checked && a.dataset.miss==='0'))
+    main.append(a)
+  }
+  document.querySelector('#count').textContent=cards.filter(a=>!a.hidden).length+' 题'
+}
+document.querySelector('nav').onchange=update
+document.querySelector('#expand').onclick=function(){
+  const open=this.textContent.startsWith('展开')
+  for(const d of main.querySelectorAll('details'))d.open=open
+  this.textContent=open?'收起全部证据':'展开全部证据'
+}
+for(const a of document.querySelectorAll('section a'))a.onclick=()=>{
+  select.value=''
+  miss.checked=false
+  update()
+  for(const d of document.querySelector(a.hash).querySelectorAll('details'))d.open=true
+}
+</script>
+</body>
+</html>

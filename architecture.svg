@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 1030" width="1360" height="1030" role="img" aria-label="fina_rag 系统架构图">
+  <title>fina_rag 系统架构</title>
+  <defs>
+    <style>
+      text { font-family: Bahnschrift, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+      .h1   { font-size: 22px; font-weight: 600; fill: #121714; }
+      .h2   { font-size: 12.5px; fill: #5A625D; }
+      .grp  { font-size: 12px; font-weight: 600; fill: #5A625D; letter-spacing: .08em; }
+      .t    { font-size: 15px; font-weight: 600; fill: #121714; }
+      .s    { font-size: 12px; fill: #414A45; }
+      .m    { font-size: 12px; fill: #6B736E; }
+      .el   { font-size: 12px; fill: #6B736E; }
+      .chip { font-size: 10px; font-weight: 600; }
+      .lg   { font-size: 12px; fill: #414A45; }
+    </style>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#121714"/>
+    </marker>
+    <marker id="a-pine" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#0E5E4E"/>
+    </marker>
+    <marker id="a-brass" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#9A7B33"/>
+    </marker>
+  </defs>
+
+  <rect width="1360" height="1030" fill="#F6F7F5"/>
+
+  <!-- ───────────── 标题 ───────────── -->
+  <text class="h1" x="60" y="58">fina_rag 系统架构</text>
+  <text class="h2" x="60" y="82">前端 · 后端进程 · 本机向量服务 · 云端存储 · 外部模型服务</text>
+
+  <!-- ───────────── 分组容器 ───────────── -->
+  <rect x="190" y="196" width="980" height="294" rx="4" fill="#EFF1EE" stroke="#CBD1CB"/>
+  <text class="grp" x="212" y="220">后端进程 api/ · FastAPI + langgraph</text>
+
+  <rect x="60" y="620" width="420" height="345" rx="4" fill="#EFF1EE" stroke="#CBD1CB"/>
+  <text class="grp" x="110" y="648">导入专用依赖</text>
+
+  <rect x="520" y="620" width="340" height="345" rx="4" fill="#EFF1EE" stroke="#CBD1CB"/>
+  <text class="grp" x="575" y="648">两图共用</text>
+
+  <rect x="900" y="620" width="420" height="345" rx="4" fill="#EFF1EE" stroke="#CBD1CB"/>
+  <text class="grp" x="940" y="648">检索专用依赖</text>
+
+  <!-- ───────────── 连线：接入与账号（墨色） ───────────── -->
+  <path d="M680 172 V236" fill="none" stroke="#121714" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <path d="M680 308 V668" fill="none" stroke="#121714" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text class="el" x="692" y="208">HTTP 请求 · SSE 流式响应</text>
+  <text class="el" x="692" y="560">账号 · 权限</text>
+
+  <!-- ───────────── 连线：导入链路（松绿） ───────────── -->
+  <path d="M500 308 V324 Q500 330 494 330 H451 Q445 330 445 336 V350" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+
+  <path d="M230 400 H86 Q80 400 80 406 V888 Q80 894 86 894 H110" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <path d="M80 718 H110" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <path d="M80 806 H110" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <circle cx="80" cy="718" r="3" fill="#0E5E4E"/>
+  <circle cx="80" cy="806" r="3" fill="#0E5E4E"/>
+
+  <path d="M545 450 V908 Q545 914 551 914 H575" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <path d="M545 698 H575" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <path d="M545 770 H575" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <path d="M545 842 H575" fill="none" stroke="#0E5E4E" stroke-width="1.5" marker-end="url(#a-pine)"/>
+  <circle cx="545" cy="698" r="3" fill="#0E5E4E"/>
+  <circle cx="545" cy="770" r="3" fill="#0E5E4E"/>
+  <circle cx="545" cy="842" r="3" fill="#0E5E4E"/>
+
+  <!-- ───────────── 连线：检索链路（黄铜） ───────────── -->
+  <path d="M860 308 V324 Q860 330 866 330 H909 Q915 330 915 336 V350" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+
+  <path d="M815 450 V908 Q815 914 809 914 H785" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <path d="M815 770 H785" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <path d="M815 842 H785" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <circle cx="815" cy="770" r="3" fill="#9A7B33"/>
+  <circle cx="815" cy="842" r="3" fill="#9A7B33"/>
+
+  <path d="M1130 400 H1294 Q1300 400 1300 406 V888 Q1300 894 1294 894 H1270" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <path d="M1300 718 H1270" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <path d="M1300 806 H1270" fill="none" stroke="#9A7B33" stroke-width="1.5" marker-end="url(#a-brass)"/>
+  <circle cx="1300" cy="718" r="3" fill="#9A7B33"/>
+  <circle cx="1300" cy="806" r="3" fill="#9A7B33"/>
+
+  <!-- ───────────── 接入层与编排层 ───────────── -->
+  <rect x="400" y="100" width="560" height="72" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="418" y="130">前端 app/</text>
+  <text class="s" x="418" y="152">Vue 3 · Vite · TypeScript · Element Plus · 登录 / 导入 / 检索三页</text>
+
+  <rect x="460" y="236" width="440" height="72" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="478" y="266">FastAPI 路由</text>
+  <text class="s" x="478" y="288">auth · ingest · chat · 权限门禁 · CORS</text>
+
+  <rect x="230" y="350" width="430" height="100" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <rect x="238" y="362" width="3" height="76" rx="1.5" fill="#0E5E4E"/>
+  <text class="t" x="254" y="384">导入图 · langgraph</text>
+  <text class="s" x="254" y="408">暂存 → 转换 → 图表 → 领域 → 切块 → 入库</text>
+  <text class="m" x="254" y="430">常驻 worker 队列 · 后台线程执行</text>
+
+  <rect x="700" y="350" width="430" height="100" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <rect x="708" y="362" width="3" height="76" rx="1.5" fill="#9A7B33"/>
+  <text class="t" x="724" y="384">检索图 · langgraph</text>
+  <text class="s" x="724" y="408">意图 → 并行召回 → 融合 → 重排 → 断崖 → 生成</text>
+  <text class="m" x="724" y="430">全程强制流式 · 引用与检索详情</text>
+
+  <!-- ───────────── 导入专用依赖 ───────────── -->
+  <rect x="110" y="686" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="128" y="714">MinerU</text>
+  <text class="s" x="128" y="734">PDF / Word 转 Markdown</text>
+  <rect x="374" y="696" width="56" height="18" rx="3" fill="none" stroke="#6B736E"/>
+  <text class="chip" x="402" y="709" text-anchor="middle" fill="#5A625D">外部服务</text>
+
+  <rect x="110" y="774" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="128" y="802">视觉模型 VLM</text>
+  <text class="s" x="128" y="822">生成图片摘要</text>
+  <rect x="374" y="784" width="56" height="18" rx="3" fill="none" stroke="#6B736E"/>
+  <text class="chip" x="402" y="797" text-anchor="middle" fill="#5A625D">外部服务</text>
+
+  <rect x="110" y="862" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="128" y="890">MinIO</text>
+  <text class="s" x="128" y="910">文档图片对象存储</text>
+  <rect x="394" y="872" width="36" height="18" rx="3" fill="none" stroke="#9A7B33"/>
+  <text class="chip" x="412" y="885" text-anchor="middle" fill="#9A7B33">云端</text>
+
+  <!-- ───────────── 两图共用 ───────────── -->
+  <rect x="575" y="668" width="210" height="60" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="591" y="695">PostgreSQL</text>
+  <text class="s" x="591" y="714">用户 · 权限 · 导入历史</text>
+  <rect x="739" y="676" width="36" height="18" rx="3" fill="none" stroke="#9A7B33"/>
+  <text class="chip" x="757" y="689" text-anchor="middle" fill="#9A7B33">云端</text>
+
+  <rect x="575" y="740" width="210" height="60" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="591" y="767">BGE-M3 向量服务</text>
+  <text class="s" x="591" y="786">dense + sparse 混合向量</text>
+  <rect x="739" y="748" width="36" height="18" rx="3" fill="none" stroke="#0E5E4E"/>
+  <text class="chip" x="757" y="761" text-anchor="middle" fill="#0E5E4E">本机</text>
+
+  <rect x="575" y="812" width="210" height="60" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="591" y="839">LLM</text>
+  <text class="s" x="591" y="858">判定 · 摘要 · 意图 · 生成</text>
+  <rect x="719" y="820" width="56" height="18" rx="3" fill="none" stroke="#6B736E"/>
+  <text class="chip" x="747" y="833" text-anchor="middle" fill="#5A625D">外部服务</text>
+
+  <rect x="575" y="884" width="210" height="60" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="591" y="911">Milvus</text>
+  <text class="s" x="591" y="930">dense + sparse 向量库</text>
+  <rect x="739" y="892" width="36" height="18" rx="3" fill="none" stroke="#9A7B33"/>
+  <text class="chip" x="757" y="905" text-anchor="middle" fill="#9A7B33">云端</text>
+
+  <!-- ───────────── 检索专用依赖 ───────────── -->
+  <rect x="940" y="686" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="958" y="714">重排 TextReRank</text>
+  <text class="s" x="958" y="734">候选重排序 · 断崖检测依据</text>
+  <rect x="1204" y="696" width="56" height="18" rx="3" fill="none" stroke="#6B736E"/>
+  <text class="chip" x="1232" y="709" text-anchor="middle" fill="#5A625D">外部服务</text>
+
+  <rect x="940" y="774" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="958" y="802">MCP 联网搜索</text>
+  <text class="s" x="958" y="822">可选，默认关闭</text>
+  <rect x="1204" y="784" width="56" height="18" rx="3" fill="none" stroke="#6B736E"/>
+  <text class="chip" x="1232" y="797" text-anchor="middle" fill="#5A625D">外部服务</text>
+
+  <rect x="940" y="862" width="330" height="64" rx="3" fill="#FFFFFF" stroke="#C6CCC6"/>
+  <text class="t" x="958" y="890">MongoDB</text>
+  <text class="s" x="958" y="910">会话与聊天记录</text>
+  <rect x="1224" y="872" width="36" height="18" rx="3" fill="none" stroke="#9A7B33"/>
+  <text class="chip" x="1242" y="885" text-anchor="middle" fill="#9A7B33">云端</text>
+
+  <!-- ───────────── 图例 ───────────── -->
+  <path d="M60 1002 H96" fill="none" stroke="#0E5E4E" stroke-width="1.5"/>
+  <text class="lg" x="104" y="1006">导入链路</text>
+  <path d="M196 1002 H232" fill="none" stroke="#9A7B33" stroke-width="1.5"/>
+  <text class="lg" x="240" y="1006">检索链路</text>
+  <path d="M332 1002 H368" fill="none" stroke="#121714" stroke-width="1.5"/>
+  <text class="lg" x="376" y="1006">接入与账号</text>
+  <text class="m" x="520" y="1006">右上角标签为部署位置：本机进程 / 云端独立部署 / 第三方模型接口</text>
+</svg>

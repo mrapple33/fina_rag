@@ -159,7 +159,11 @@ def build_prompt(state: RetrievalState) -> RetrievalState:
         )
     if not sections:
         raise ValueError("参考资料超过上下文预算，请调整 RETRIEVE_CONTEXT_MAX_CHARS")
-    return {"context": "\n\n".join(sections), "citations": citations}
+    return {
+        "context": "\n\n".join(sections),
+        "context_sections": sections,
+        "citations": citations,
+    }
 
 
 def _stream(prompt: str, system: str, prefix: str = "") -> str:

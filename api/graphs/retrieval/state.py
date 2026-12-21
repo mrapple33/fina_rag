@@ -38,6 +38,8 @@ class RetrievalState(TypedDict, total=False):
 
     # 生成
     context: str
+    # 按引用顺序、完成预算裁切后的实际生成输入。
+    context_sections: list[str]
     answer: str
     citations: list[dict[str, Any]]
     trace: dict[str, Any]

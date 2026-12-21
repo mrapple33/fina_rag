@@ -1,0 +1,38 @@
+{
+  "started": "2026-12-21T21:17:23.421416+08:00",
+  "config": {
+    "llm": "qwen3.8-flash",
+    "temperature": 0.0,
+    "embedding": "BGE-M3",
+    "device": "xpu:0",
+    "gpu": "Intel(R) Arc(TM) 130V GPU (8GB)",
+    "web": true,
+    "collection": "fina_chunks",
+    "retrieve": {
+      "hybrid_top_k": 20,
+      "hyde_top_k": 20,
+      "mcp_web_top_k": 3,
+      "history_limit": 10,
+      "context_max_chars": 24000
+    },
+    "fusion": {
+      "rrf_k": 60,
+      "weight_hybrid": 1.0,
+      "weight_hyde": 1.0,
+      "top_k": 10
+    },
+    "rerank": {
+      "model": "qwen3.7-text-rerank",
+      "timeout_seconds": 60.0,
+      "top_n": 5,
+      "min_docs": 1,
+      "min_score": 0.3,
+      "abs_gap": 0.5,
+      "rel_gap": 0.25,
+      "local_min_score": 0.8,
+      "local_bonus": 0.08,
+      "local_context_weight": 2.0
+    },
+    "prompt_hash": "173a8e2e0fe4167acacb96cd3a7109c80adc7be9f02da3a02047f14e37e6dc00"
+  }
+}
