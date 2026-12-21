@@ -35,93 +35,99 @@ const STATUS_TEXT: Record<FlowNode['status'], string> = {
 </template>
 
 <style scoped>
+/* 节点条做成刻度尺：方形节点 + 发丝线连接，不做圆角药丸 */
 .flow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 4px;
+  row-gap: 8px;
 }
 
 .step {
   display: flex;
   align-items: center;
-  gap: 4px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 16px;
-  font-size: 13px;
-  border: 1px solid #e4e7ed;
-  background: #fff;
-  color: #909399;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
+  gap: 7px;
+  padding: 3px 0;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--ink-3);
+  transition: color 0.2s;
 }
 
 .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
   flex-shrink: 0;
 }
 
 .pill.running {
-  border-color: #409eff;
-  background: #ecf5ff;
-  color: #409eff;
+  color: var(--pine);
+  font-weight: 600;
 }
 
 .pill.running .dot {
+  background: var(--pine);
   animation: pulse 1s ease-in-out infinite;
 }
 
 .pill.done {
-  border-color: #b3e19d;
-  background: #f0f9eb;
-  color: #67c23a;
+  color: var(--ink);
+}
+
+.pill.done .dot {
+  border-color: var(--brass);
+  background: var(--brass);
 }
 
 .pill.failed {
-  border-color: #fab6b6;
-  background: #fef0f0;
-  color: #f56c6c;
+  color: var(--brick);
+}
+
+.pill.failed .dot {
+  border-color: var(--brick);
+  background: var(--brick);
 }
 
 .elapsed {
-  font-size: 11px;
-  opacity: 0.75;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
+/* 模板里的箭头字符用 font-size 隐去，改画一条发丝线。
+   画短一点：节点条换行时行尾会留下一截悬空短线，短了就不显眼 */
 .arrow {
-  color: #dcdfe6;
-  font-size: 13px;
+  width: 10px;
+  height: 1px;
+  margin: 0 6px;
+  background: var(--rule);
+  color: transparent;
+  font-size: 0;
+  overflow: hidden;
 }
 
 .arrow.lit {
-  color: #67c23a;
+  background: var(--brass);
 }
 
 .empty {
-  font-size: 13px;
-  color: #c0c4cc;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
 }
 
 @keyframes pulse {
   0%,
   100% {
     opacity: 1;
-    transform: scale(1);
   }
   50% {
-    opacity: 0.35;
-    transform: scale(0.75);
+    opacity: 0.3;
   }
 }
 </style>

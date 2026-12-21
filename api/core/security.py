@@ -1,9 +1,4 @@
-"""令牌签发与校验、当前用户解析、权限校验。
-
-骨架阶段用标准库 hmac 实现一个简单的签名令牌，不引入额外依赖。
-接入真实 PostgreSQL 后，用户数据来源从 mock_store 换成数据库即可，
-这里的签发与校验逻辑不用动。
-"""
+"""令牌签发、有效期校验与权限依赖。"""
 
 from __future__ import annotations
 
@@ -11,6 +6,8 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
+import time
 from dataclasses import dataclass, field
 from typing import Annotated
 
@@ -18,6 +15,9 @@ from fastapi import Depends, Header, HTTPException, status
 
 from api.core.config import settings
 from api.core.permissions import Permission
+
+# 开发环境未配置时按进程生成临时密钥，避免使用公开的示例值签发令牌。
+_TEMP_SECRET = secrets.token_bytes(32)
 
 
 @dataclass(slots=True)
@@ -42,7 +42,9 @@ def _b64decode(text: str) -> bytes:
 
 def _sign(payload: str) -> str:
     digest = hmac.new(
-        settings.auth.secret.encode("utf-8"),
+        _TEMP_SECRET
+        if settings.auth.secret in ("", "change-me-in-production")
+        else settings.auth.secret.encode("utf-8"),
         payload.encode("utf-8"),
         hashlib.sha256,
     ).digest()
@@ -52,7 +54,12 @@ def _sign(payload: str) -> str:
 def create_token(user_id: str, username: str, permissions: list[str]) -> str:
     payload = _b64encode(
         json.dumps(
-            {"uid": user_id, "sub": username, "perms": permissions},
+            {
+                "uid": user_id,
+                "sub": username,
+                "perms": permissions,
+                "exp": int(time.time()) + settings.auth.expire_minutes * 60,
+            },
             ensure_ascii=False,
             separators=(",", ":"),
         ).encode("utf-8")
@@ -66,14 +73,16 @@ def decode_token(token: str) -> CurrentUser | None:
     except ValueError:
         return None
 
-    if not hmac.compare_digest(_sign(payload), signature):
+    if not signature.isascii() or not hmac.compare_digest(_sign(payload), signature):
         return None
 
     try:
         data = json.loads(_b64decode(payload))
-    except (ValueError, json.JSONDecodeError):
+    except ValueError, json.JSONDecodeError:
         return None
 
+    if data.get("exp", 0) <= time.time():
+        return None
     return CurrentUser(
         user_id=data.get("uid", ""),
         username=data.get("sub", ""),

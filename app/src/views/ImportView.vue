@@ -13,6 +13,7 @@ interface TaskView {
   task_id: string
   file_name: string
   status: string
+  stored_count: number
   error: string | null
   nodes: FlowNode[]
 }
@@ -27,6 +28,7 @@ function toView(info: TaskInfo): TaskView {
     task_id: info.task_id,
     file_name: info.file_name,
     status: info.status,
+    stored_count: info.stored_count,
     error: info.error,
     nodes: [],
   }
@@ -60,6 +62,7 @@ async function subscribe(task: TaskView): Promise<void> {
         task.status = 'failed'
         task.error = data.message
       } else if (message.event === 'done') {
+        task.stored_count = parseData<{ stored_count: number }>(message).stored_count
         task.status = 'completed'
       }
     }
@@ -80,6 +83,7 @@ async function handleUpload(options: UploadRequestOptions): Promise<void> {
       task_id: created.task_id,
       file_name: created.file_name,
       status: 'running',
+      stored_count: 0,
       error: null,
       nodes: [],
     })
@@ -139,6 +143,7 @@ onMounted(async () => {
       <div v-for="task in tasks" :key="task.task_id" class="task">
         <div class="task-head">
           <span class="file">{{ task.file_name }}</span>
+          <span v-if="task.status === 'completed'">已入库 {{ task.stored_count }} 块</span>
           <el-tag
             size="small"
             :type="task.status === 'completed' ? 'success' : task.status === 'failed' ? 'danger' : 'primary'"
@@ -157,75 +162,163 @@ onMounted(async () => {
 
 <style scoped>
 .import-page {
-  max-width: 960px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: 24px 16px 40px;
+  padding: 28px 24px 48px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+/* 上传区：虚线框 + 留白，不做填充底色 */
+.uploader :deep(.el-upload-dragger) {
+  height: auto;
+  padding: 0;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius);
+  background: transparent;
+  transition: border-color 0.15s;
+}
+
+.uploader :deep(.el-upload-dragger:hover) {
+  border-color: var(--pine);
 }
 
 .drop {
-  padding: 28px 0;
+  padding: 46px 24px;
 }
 
+/* 模板里的 emoji 用 font-size 隐去，改画一个文档轮廓 */
 .drop-icon {
-  font-size: 40px;
-  line-height: 1;
+  position: relative;
+  width: 24px;
+  height: 30px;
+  margin: 0 auto;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 1px;
+  font-size: 0;
+}
+
+.drop-icon::before,
+.drop-icon::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  height: 1.5px;
+  background: var(--ink-3);
+}
+
+.drop-icon::before {
+  top: 9px;
+}
+
+.drop-icon::after {
+  top: 15px;
+  right: 11px;
 }
 
 .drop-title {
-  margin-top: 12px;
-  font-size: 15px;
-  color: #303133;
+  margin-top: 16px;
+  font-size: var(--t-md);
+  color: var(--ink);
 }
 
 .drop-title em {
   font-style: normal;
-  color: #409eff;
+  color: var(--pine);
+  border-bottom: 1px solid currentColor;
 }
 
 .drop-sub {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #909399;
+  margin-top: 8px;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
 }
 
 .tasks-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 500;
+  font-size: var(--t-base);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Element Plus 默认的空状态插画与这套克制的风格冲突，隐掉只留文字 */
+.tasks :deep(.el-empty__image) {
+  display: none;
+}
+
+.tasks :deep(.el-empty) {
+  padding: 30px 0;
+}
+
+.tasks-head :deep(.el-tag) {
+  --el-tag-bg-color: transparent;
+  --el-tag-border-color: var(--rule);
+  --el-tag-text-color: var(--ink-3);
+
+  height: 20px;
+  padding: 0 6px;
+  font-size: var(--t-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .task {
-  padding: 14px 0;
-  border-bottom: 1px solid #f0f2f5;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.task:first-of-type {
+  padding-top: 4px;
 }
 
 .task:last-child {
   border-bottom: none;
+  padding-bottom: 4px;
 }
 
 .task-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .file {
-  font-size: 14px;
+  font-size: var(--t-base);
   font-weight: 500;
-  color: #303133;
+  color: var(--ink);
+}
+
+/* 完成用黄铜，失败用砖红，执行中用松绿 */
+.task-head :deep(.el-tag--success) {
+  --el-tag-bg-color: var(--brass-wash);
+  --el-tag-border-color: #e6dabb;
+  --el-tag-text-color: var(--brass);
+}
+
+.task-head :deep(.el-tag--danger) {
+  --el-tag-bg-color: var(--brick-wash);
+  --el-tag-border-color: #efd0ca;
+  --el-tag-text-color: var(--brick);
+}
+
+.task-head :deep(.el-tag--primary) {
+  --el-tag-bg-color: var(--pine-wash);
+  --el-tag-border-color: #c8dad4;
+  --el-tag-text-color: var(--pine);
 }
 
 .task-error {
-  margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #fef0f0;
-  color: #f56c6c;
-  font-size: 13px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--brick);
+  background: var(--brick-wash);
+  font-size: var(--t-sm);
+  line-height: 1.65;
+  color: var(--brick);
 }
 </style>

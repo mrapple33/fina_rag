@@ -9,6 +9,7 @@ export interface TaskInfo {
   task_id: string
   file_name: string
   status: string
+  stored_count: number
   created_at: string
   error: string | null
 }

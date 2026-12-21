@@ -20,11 +20,14 @@ export interface CreateUserPayload {
 }
 
 export const authApi = {
+  options() {
+    return request<{ mock_permissions: boolean }>('/api/auth/options')
+  },
+
   /**
    * 登录。
    *
-   * permissions 是骨架阶段专用的模拟权限勾选，传入时后端会覆盖该用户的实际权限，
-   * 用于验证权限门禁。接入真实用户体系后应去掉这个参数。
+   * 仅开发环境内存模式允许缩减当前账号的权限。
    */
   login(username: string, password: string, permissions?: PermissionCode[]) {
     return request<LoginResponse>('/api/auth/login', {

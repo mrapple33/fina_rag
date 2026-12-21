@@ -17,6 +17,23 @@ def client() -> TestClient:
     return TestClient(app)
 
 
+@pytest.fixture
+def ingest_stubs(monkeypatch, tmp_path):
+    from api.services import ingest_models, mineru, vector_store
+
+    async def convert(raw, target):
+        path = target / "bank.md"
+        path.write_text("# 银行\n存款业务说明。", encoding="utf-8")
+        return path
+
+    async def classify(title, text):
+        return "banking"
+
+    monkeypatch.setattr(mineru, "convert", convert)
+    monkeypatch.setattr(ingest_models, "classify", classify)
+    monkeypatch.setattr(vector_store, "write_chunks", lambda chunks, *_: len(chunks))
+
+
 def login(client: TestClient, permissions: list[str] | None = None) -> dict:
     body = {**ADMIN, **({"permissions": permissions} if permissions is not None else {})}
     resp = client.post("/api/auth/login", json=body)
@@ -105,7 +122,7 @@ def test_upload_rejects_unsupported_extension(client: TestClient) -> None:
     assert resp.status_code == 400
 
 
-def test_upload_runs_graph_and_streams_node_events(client: TestClient) -> None:
+def test_upload_runs_graph_and_streams_node_events(client: TestClient, ingest_stubs) -> None:
     token = login(client)["token"]
     resp = client.post(
         "/api/ingest/upload",
@@ -126,6 +143,7 @@ def test_upload_runs_graph_and_streams_node_events(client: TestClient) -> None:
         assert node in body, f"缺少节点事件 {node}"
     assert '"status": "running"' in body
     assert '"status": "done"' in body
+    assert '"stored_count": 1' in body
 
 
 # --------------------------------------------------------------------------- 检索
@@ -194,7 +212,9 @@ def test_delete_session(client: TestClient) -> None:
 
 
 # --------------------------------------------------------------------------- 领域不符分支
-def test_non_finance_document_routes_to_cleanup(client: TestClient, monkeypatch) -> None:
+def test_non_finance_document_routes_to_cleanup(
+    client: TestClient, monkeypatch, ingest_stubs, tmp_path
+) -> None:
     """领域判定为 other 时应走 cleanup 分支并让任务失败。"""
     from api.graphs.ingest import nodes
 
@@ -232,6 +252,8 @@ def test_non_finance_document_routes_to_cleanup(client: TestClient, monkeypatch)
 
     info = client.get(f"/api/ingest/tasks/{task_id}", headers=auth_headers(token)).json()
     assert info["status"] == "failed"
+    assert not list(tmp_path.rglob("*.pdf"))
+    assert not list(tmp_path.rglob("*.md"))
 
 
 # --------------------------------------------------------------------------- 检索无结果分支

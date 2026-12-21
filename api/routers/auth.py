@@ -1,17 +1,14 @@
-"""认证与用户创建。
-
-骨架阶段用户数据来自 services/mock_store（进程内存）。接入 PostgreSQL 后
-只需替换 store 的取数与写入，路由与契约保持不变。
-"""
+"""认证与用户创建。"""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from api.core.permissions import ALL_PERMISSIONS, DEFAULT_NEW_USER_PERMISSIONS, Permission
+from api.core.config import settings
+from api.core.permissions import DEFAULT_NEW_USER_PERMISSIONS, Permission
 from api.core.security import CurrentUserDep, create_token
-from api.services.mock_store import store
+from api.services.users import authenticate, register
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -19,8 +16,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 class LoginRequest(BaseModel):
     username: str
     password: str
-    # 骨架阶段专用：模拟权限勾选，传入时覆盖该用户的实际权限。
-    # 接入真实用户体系后移除此字段，权限一律以数据库为准。
+    # 仅开发环境内存模式允许勾选已有权限的子集。
     permissions: list[str] | None = None
 
 
@@ -42,17 +38,22 @@ class CreateUserRequest(BaseModel):
     authorizer_password: str
 
 
+@router.get("/options")
+def login_options() -> dict[str, bool]:
+    return {"mock_permissions": not settings.postgres.dsn and settings.app.env == "dev"}
+
+
 @router.post("/login", response_model=LoginResponse)
 def login(payload: LoginRequest) -> LoginResponse:
-    record = store.get_user(payload.username)
-    if record is None or record.password != payload.password:
+    record = authenticate(payload.username, payload.password)
+    if record is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "用户名或密码错误")
 
-    permissions = (
-        [p for p in payload.permissions if p in ALL_PERMISSIONS]
-        if payload.permissions is not None
-        else record.permissions
-    )
+    permissions = record.permissions
+    if login_options()["mock_permissions"] and payload.permissions is not None:
+        permissions = [p for p in permissions if p in payload.permissions]
+    if Permission.LOGIN not in permissions:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "没有登录权限")
 
     return LoginResponse(
         token=create_token(record.user_id, record.username, permissions),
@@ -71,15 +72,13 @@ def create_user(payload: CreateUserRequest) -> UserInfo:
     授权账号密码错误与该账号缺少权限返回同样的文案，避免被用来枚举账号。
     新用户的权限固定为登录 + 检索，不含导入与创建用户。
     """
-    authorizer = store.get_user(payload.authorizer_username)
+    authorizer = authenticate(payload.authorizer_username, payload.authorizer_password)
     unauthorized = HTTPException(status.HTTP_403_FORBIDDEN, "授权账号无效或缺少创建用户权限")
 
-    if authorizer is None or authorizer.password != payload.authorizer_password:
-        raise unauthorized
-    if Permission.USER_CREATE.value not in authorizer.permissions:
+    if authorizer is None or Permission.USER_CREATE not in authorizer.permissions:
         raise unauthorized
 
-    record = store.create_user(payload.username, payload.password)
+    record = register(payload.username, payload.password)
     if record is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "用户名已存在")
 

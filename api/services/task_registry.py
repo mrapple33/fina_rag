@@ -17,7 +17,9 @@ from api.core.logging import get_logger
 from api.core.progress import reset_emitter, set_emitter
 from api.core.sse import SSEEvent, done_event, error_event
 from api.graphs.ingest.graph import ingest_graph
+from api.graphs.ingest.nodes import discard_artifacts
 from api.graphs.ingest.state import IngestState
+from api.services.vector_store import FinalizeError
 
 logger = get_logger(__name__)
 
@@ -44,7 +46,7 @@ class TaskRegistry:
 
     def create(self, file_name: str) -> Task:
         task = Task(
-            task_id=f"t-{uuid.uuid4().hex[:12]}",
+            task_id=f"t-{uuid.uuid4().hex}",
             file_name=file_name,
             created_at=_now(),
         )
@@ -81,21 +83,31 @@ def _execute(task: Task, state: IngestState) -> None:
         registry.push(task, event)
 
     token = set_emitter(emit)
+    state["image_keys"] = []
     try:
         result = ingest_graph.invoke(state)
-        task.result = dict(result)
+        task.result = {k: result[k] for k in ("stored_count", "doc_id", "domain") if k in result}
         if result.get("error"):
             task.status = "failed"
             task.error = result["error"]
             registry.push(task, error_event(result["error"]))
-        else:
+        elif result.get("stored_count", 0) > 0:
             task.status = "completed"
             registry.push(task, done_event(stored_count=result.get("stored_count", 0)))
+        else:
+            raise ValueError("没有文本块成功入库")
     except Exception as exc:
         logger.exception("导入任务 %s 失败", task.task_id)
+        if not isinstance(exc, FinalizeError):
+            try:
+                discard_artifacts(state)
+            except Exception:
+                logger.exception("导入任务 %s 残留文件或图片清理失败", task.task_id)
         task.status = "failed"
-        task.error = str(exc)
-        registry.push(task, error_event(str(exc)))
+        task.error = (
+            str(exc) if isinstance(exc, (ValueError, FinalizeError)) else "导入失败，请查看服务日志"
+        )
+        registry.push(task, error_event(task.error))
     finally:
         reset_emitter(token)
         task.finished = True

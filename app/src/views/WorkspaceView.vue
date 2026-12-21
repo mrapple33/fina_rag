@@ -35,24 +35,37 @@ function handleLogout(): void {
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding: 24px;
+  padding: 32px 24px;
 }
 
+/* 模板里的 emoji 隐去，用一道黄铜短线代替 */
 .icon {
-  font-size: 56px;
-  line-height: 1;
+  display: none;
+}
+
+.workspace :deep(.el-empty__description) {
+  margin-top: 0;
+}
+
+.workspace :deep(.el-empty__image) {
+  width: 26px;
+  height: 2px;
+  margin: 0 auto 22px;
+  background: var(--brass);
 }
 
 .title {
-  margin: 8px 0 12px;
-  font-size: 20px;
+  margin: 0 0 12px;
+  font-size: var(--t-xl);
   font-weight: 600;
+  color: var(--ink);
 }
 
 .desc {
-  margin: 0 0 20px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: #606266;
+  max-width: 30rem;
+  margin: 0 auto 24px;
+  font-size: var(--t-base);
+  line-height: 1.85;
+  color: var(--ink-2);
 }
 </style>

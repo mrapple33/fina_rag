@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
@@ -19,16 +19,29 @@ const activeTab = ref<'login' | 'register'>('login')
 
 // ------------------------------------------------------------------ 登录
 const loginForm = reactive({
-  username: 'admin',
-  password: 'admin123',
+  username: '',
+  password: '',
   permissions: [...ALL_PERMISSIONS] as PermissionCode[],
 })
 const loginLoading = ref(false)
+const mockPermissions = ref(false)
+
+onMounted(async () => {
+  try {
+    mockPermissions.value = (await authApi.options()).mock_permissions
+  } catch {
+    // 接口不可用时保持普通登录。
+  }
+})
 
 async function handleLogin(): Promise<void> {
   loginLoading.value = true
   try {
-    await auth.login(loginForm.username, loginForm.password, loginForm.permissions)
+    await auth.login(
+      loginForm.username,
+      loginForm.password,
+      mockPermissions.value ? loginForm.permissions : undefined,
+    )
     ElMessage.success(`欢迎回来，${loginForm.username}`)
     await router.push(auth.landingPath)
   } catch (error) {
@@ -87,13 +100,13 @@ async function handleRegister(): Promise<void> {
                 v-model="loginForm.password"
                 type="password"
                 show-password
-                placeholder="admin123"
+                placeholder="请输入密码"
                 autocomplete="current-password"
                 @keyup.enter="handleLogin"
               />
             </el-form-item>
 
-            <el-form-item label="模拟权限（骨架阶段专用，可取消勾选以验证权限门禁）">
+            <el-form-item v-if="mockPermissions" label="模拟权限（仅可减少已有权限）">
               <el-checkbox-group v-model="loginForm.permissions">
                 <el-checkbox v-for="code in ALL_PERMISSIONS" :key="code" :value="code">
                   {{ PERMISSION_LABELS[code] }}
@@ -163,7 +176,7 @@ async function handleRegister(): Promise<void> {
         </el-tab-pane>
       </el-tabs>
 
-      <div class="foot">骨架阶段：默认账号 admin / admin123，用户数据存于后端进程内存</div>
+      <div v-if="mockPermissions" class="foot">开发模式：默认账号 admin / admin123，用户数据存于后端进程内存</div>
     </div>
   </div>
 </template>
@@ -174,52 +187,162 @@ async function handleRegister(): Promise<void> {
   align-items: center;
   justify-content: center;
   min-height: 100%;
-  padding: 32px 16px;
-  background: linear-gradient(135deg, #e8f1ff 0%, #f5f7fa 60%);
+  padding: 40px 20px;
+  background: var(--paper);
 }
 
+/* 左侧松绿面板通高，右侧表单；靠 grid 拆栏，不改模板结构 */
 .card {
+  display: grid;
+  grid-template-columns: 280px minmax(340px, 400px);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    'head tabs'
+    'head tabs'
+    'head foot';
   width: 100%;
-  max-width: 460px;
-  padding: 32px 36px 24px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 8%);
+  max-width: 680px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
+/* 全站唯一的大面积色块：凹版油墨的绿 + 极淡的横向刻线 */
 .head {
-  text-align: center;
-  margin-bottom: 8px;
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 28px 26px;
+  color: #fff;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 6px),
+    linear-gradient(165deg, #12705d 0%, #0a463a 100%);
+}
+
+.head::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 2px;
+  margin-bottom: 18px;
+  background: #c9a455;
 }
 
 .brand {
-  font-size: 22px;
+  font-size: var(--t-xl);
   font-weight: 600;
-  color: #409eff;
+  letter-spacing: 0.01em;
+  color: #fff;
 }
 
 .sub {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: #909399;
+  margin-top: 8px;
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: rgb(255 255 255 / 72%);
+}
+
+.tabs {
+  grid-area: tabs;
+  padding: 30px 32px 12px;
+}
+
+.tabs :deep(.el-tabs__header) {
+  margin-bottom: 22px;
+}
+
+.tabs :deep(.el-tabs__nav-wrap::after) {
+  height: 1px;
+  background: var(--rule);
+}
+
+.tabs :deep(.el-tabs__item) {
+  font-size: var(--t-base);
+  color: var(--ink-3);
+}
+
+.tabs :deep(.el-tabs__item.is-active) {
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.tabs :deep(.el-tabs__active-bar) {
+  height: 2px;
+  background: var(--pine);
+}
+
+.tabs :deep(.el-form-item) {
+  margin-bottom: 18px;
+}
+
+.tabs :deep(.el-form-item__label) {
+  padding-bottom: 6px;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.tabs :deep(.el-divider) {
+  margin: 4px 0 18px;
 }
 
 .hint {
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #909399;
+  margin-top: 8px;
+  font-size: var(--t-xs);
+  line-height: 1.7;
+  color: var(--ink-3);
 }
 
 .submit {
   width: 100%;
-  margin-top: 8px;
+  height: 40px;
+  margin-top: 6px;
+  font-size: var(--t-base);
 }
 
 .foot {
-  margin-top: 16px;
-  text-align: center;
-  font-size: 12px;
-  color: #c0c4cc;
+  grid-area: foot;
+  margin: 0 32px;
+  padding: 14px 0 22px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--t-xs);
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+@media (max-width: 720px) {
+  .login-page {
+    padding: 24px 16px;
+  }
+
+  .card {
+    /* minmax(0, 1fr)：否则轨道会被内容的最小宽度撑开，卡片溢出视口 */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'head'
+      'tabs'
+      'foot';
+  }
+
+  .head,
+  .tabs,
+  .foot {
+    min-width: 0;
+  }
+
+  .head {
+    padding: 22px 24px;
+  }
+
+  .tabs {
+    padding: 24px 24px 8px;
+  }
+
+  .foot {
+    margin: 0 24px;
+  }
 }
 </style>

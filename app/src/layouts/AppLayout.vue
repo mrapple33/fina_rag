@@ -74,14 +74,15 @@ function handleLogout(): void {
   height: 100%;
 }
 
+/* 顶栏只靠一条发丝线分隔，不加投影 */
 .header {
   display: flex;
   align-items: center;
-  gap: 24px;
-  height: 56px;
+  gap: 28px;
+  height: 52px;
   padding: 0 24px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--rule);
   flex-shrink: 0;
 }
 
@@ -92,56 +93,83 @@ function handleLogout(): void {
 }
 
 .brand-mark {
-  color: #409eff;
-  font-size: 16px;
+  color: var(--brass);
+  font-size: 11px;
+  transform: translateY(-2px);
 }
 
 .brand-name {
-  font-size: 17px;
+  font-size: var(--t-md);
   font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
 }
 
 .brand-sub {
-  font-size: 12px;
-  color: #909399;
+  padding-left: 8px;
+  border-left: 1px solid var(--rule);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
 }
 
+/* 导航用底线标记当前页，而不是填充色块 */
 .nav {
   display: flex;
+  align-items: stretch;
   gap: 4px;
-  margin-left: 16px;
+  height: 100%;
 }
 
 .nav-item {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #606266;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: var(--t-base);
+  color: var(--ink-2);
   text-decoration: none;
-  transition: background 0.15s;
+  transition: color 0.15s;
 }
 
 .nav-item:hover {
-  background: #f0f2f5;
+  color: var(--ink);
 }
 
 .nav-item.active {
-  background: #ecf5ff;
-  color: #409eff;
-  font-weight: 500;
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 14px -1px;
+  height: 2px;
+  background: var(--pine);
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-left: auto;
 }
 
+.user :deep(.el-tag) {
+  --el-tag-border-color: var(--rule);
+  --el-tag-text-color: var(--ink-3);
+  --el-tag-bg-color: transparent;
+
+  height: 20px;
+  padding: 0 6px;
+  font-size: var(--t-xs);
+}
+
 .username {
-  font-size: 14px;
-  color: #303133;
-  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+  font-size: var(--t-sm);
+  color: var(--ink);
 }
 
 .main {

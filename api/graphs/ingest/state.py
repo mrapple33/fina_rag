@@ -8,6 +8,9 @@ from typing import Any, TypedDict
 class IngestState(TypedDict, total=False):
     # 任务标识
     task_id: str
+    doc_id: str
+    # 仅记录本次任务新建的对象，失败时据此清理
+    image_keys: list[str]
     # 上传文件信息
     file_name: str
     file_ext: str

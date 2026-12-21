@@ -276,13 +276,14 @@ onMounted(async () => {
   min-height: 0;
 }
 
+/* ---------------------------------------------------------------- 会话栏 */
 .sessions {
-  width: 240px;
+  width: 248px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  border-right: 1px solid #e4e7ed;
+  background: var(--sheet);
+  border-right: 1px solid var(--rule);
 }
 
 .sessions-head {
@@ -290,35 +291,57 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  border-bottom: 1px solid #f0f2f5;
-  font-weight: 500;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sessions-head :deep(.el-button) {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--t-xs);
 }
 
 .session-list {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px 0;
 }
 
 .session-item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
   cursor: pointer;
-  font-size: 14px;
-  color: #606266;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .session-item:hover {
-  background: #f5f7fa;
+  background: var(--paper);
+  color: var(--ink);
 }
 
+/* 当前会话用左侧色条标记，不做整块填充 */
 .session-item.active {
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--pine-wash);
+  color: var(--pine);
+  font-weight: 600;
+}
+
+.session-item.active::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--pine);
 }
 
 .session-title {
@@ -327,13 +350,30 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.session-empty {
-  padding: 24px 0;
-  text-align: center;
-  font-size: 13px;
-  color: #c0c4cc;
+.session-item :deep(.el-button) {
+  opacity: 0;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  transition: opacity 0.15s;
 }
 
+.session-item:hover :deep(.el-button),
+.session-item.active :deep(.el-button) {
+  opacity: 1;
+}
+
+.session-item :deep(.el-button:hover) {
+  color: var(--brick);
+}
+
+.session-empty {
+  padding: 28px 0;
+  text-align: center;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- 聊天区 */
 .panel {
   flex: 1;
   min-width: 0;
@@ -345,21 +385,32 @@ onMounted(async () => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 24px 32px;
+  padding: 28px 40px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
 
+/* 答案栏宽控制在 80 字符以内 */
 .message {
   display: flex;
   flex-direction: column;
-  max-width: 72%;
+  max-width: 42rem;
+}
+
+/* Element Plus 默认的空状态插画与这套克制的风格冲突，隐掉只留文字 */
+.messages :deep(.el-empty__image) {
+  display: none;
+}
+
+.messages :deep(.el-empty) {
+  padding: 48px 0;
 }
 
 .message.user {
   align-self: flex-end;
   align-items: flex-end;
+  max-width: 30rem;
 }
 
 .message.assistant {
@@ -367,78 +418,140 @@ onMounted(async () => {
 }
 
 .bubble {
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 14px;
-  line-height: 1.7;
+  padding: 14px 18px;
+  font-size: var(--t-base);
+  line-height: 1.8;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
+/* 提问：松绿实底 */
 .message.user .bubble {
-  background: #409eff;
+  padding: 9px 14px;
+  border-radius: 2px;
+  background: var(--pine);
   color: #fff;
 }
 
+/* 回答：像一段引文——白底、发丝线、左侧一道松绿竖线 */
 .message.assistant .bubble {
-  background: #fff;
-  border: 1px solid #e4e7ed;
-  color: #303133;
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--pine);
+  border-radius: 2px;
+  background: var(--sheet);
+  color: var(--ink);
 }
 
 .cursor {
+  margin-left: 2px;
+  color: var(--pine);
   animation: blink 1s steps(2) infinite;
 }
 
+/* ---------------------------------------------------------------- 参考来源 */
 .citations {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #fafafa;
-  border: 1px solid #f0f2f5;
-  font-size: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--t-xs);
 }
 
 .citations-title {
-  color: #909399;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  color: var(--ink-3);
 }
 
 .citation {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  color: #606266;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--ink-2);
 }
 
 .cite-index {
-  color: #909399;
+  color: var(--brass);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.citation a {
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+}
+
+.citation a:hover {
+  color: var(--pine);
+  border-bottom-color: var(--pine);
+}
+
+.citation :deep(.el-tag) {
+  --el-tag-bg-color: transparent;
+  --el-tag-border-color: var(--rule);
+  --el-tag-text-color: var(--ink-3);
+
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.citation :deep(.el-tag--warning) {
+  --el-tag-border-color: #e6dabb;
+  --el-tag-text-color: var(--brass);
 }
 
 .cite-score {
   margin-left: auto;
-  color: #c0c4cc;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
+/* ---------------------------------------------------------------- 底部 */
 .flow-bar {
-  padding: 10px 32px;
-  background: #fff;
-  border-top: 1px solid #f0f2f5;
+  padding: 12px 40px;
+  background: var(--sheet);
+  border-top: 1px solid var(--rule-soft);
 }
 
 .composer {
   display: flex;
   gap: 12px;
   align-items: flex-end;
-  padding: 16px 32px;
-  background: #fff;
-  border-top: 1px solid #e4e7ed;
+  padding: 16px 40px 20px;
+  background: var(--sheet);
+  border-top: 1px solid var(--rule);
+}
+
+.composer :deep(.el-textarea__inner) {
+  padding: 10px 12px;
+  font-size: var(--t-base);
+  line-height: 1.7;
+  border-radius: 2px;
+}
+
+.composer :deep(.el-button) {
+  height: 40px;
+  padding: 0 22px;
 }
 
 @keyframes blink {
   50% {
     opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .sessions {
+    width: 200px;
+  }
+
+  .messages,
+  .flow-bar,
+  .composer {
+    padding-left: 20px;
+    padding-right: 20px;
   }
 }
 </style>

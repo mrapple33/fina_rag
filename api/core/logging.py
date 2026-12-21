@@ -24,6 +24,8 @@ def setup_logging() -> None:
     root.handlers.clear()
     root.addHandler(handler)
     root.setLevel(settings.app.log_level.upper())
+    # 签名上传、下载 URL 带有临时授权参数，避免写入 HTTP 客户端的请求日志。
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     _CONFIGURED = True
 

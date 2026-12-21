@@ -1,6 +1,6 @@
 """全量配置声明。
 
-所有配置项集中在此，通过 .env 覆盖。骨架阶段只声明与读取，不做实际连接。
+所有配置项集中在此，通过 .env 覆盖。空值沿用默认配置。
 分组规则：每个子 Settings 用独立前缀，避免多服务共用同一个 api key。
 """
 
@@ -18,6 +18,7 @@ class _Base(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=_ENV_FILE,
         env_file_encoding="utf-8",
+        env_ignore_empty=True,
         extra="ignore",
     )
 
@@ -56,7 +57,7 @@ class MinerUSettings(_Base):
 
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "MINERU_"})
 
-    base_url: str = ""
+    base_url: str = "https://mineru.net/api/v4"
     api_token: str = ""
     model_version: str = "vlm"
     poll_interval_seconds: float = 3.0
@@ -110,7 +111,7 @@ class PromptSettings(_Base):
         "你是一个金融文档分类助手。请判断以下文档属于哪个领域。\n"
         "可选领域：banking（银行）、securities（证券）、insurance（保险）。\n"
         "如果文档不属于这三个领域中的任何一个，返回 other。\n"
-        "只输出一个 JSON：{{\"domain\": \"banking|securities|insurance|other\"}}\n\n"
+        '只输出一个 JSON：{{"domain": "banking|securities|insurance|other"}}\n\n'
         "文档标题：{title}\n文档内容：\n{content}"
     )
 

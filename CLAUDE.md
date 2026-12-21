@@ -1,5 +1,8 @@
 # fina-rag
 
+> **最新进度** 见 [10-导入实施](.CLAUDE/10-导入实施.md)。导入已实现，用户可接 PostgreSQL。
+> 检索仍为骨架，会话由聊天路由读写内存。早期交接文档中的「待实现」以最新进度为准。
+
 金融领域 RAG 知识库检索系统。前后端分离：前端入口 `app/`，后端入口 `api/`。
 
 详细设计文档在 `.CLAUDE/` 目录，本文件是索引 + 关键决策速查（每次会话自动加载）。
@@ -32,7 +35,7 @@ cd app && npm run dev        # http://127.0.0.1:5173
 
 检查：`uv run ruff check .` / `uv run pytest -q` / `cd app && npx vue-tsc --noEmit`
 
-默认账号 `admin` / `admin123`（骨架阶段用户存在后端进程内存）。
+开发初始账号 `admin` / `admin123`，详见根目录 `init_postgresql.sql`。未配置 DSN 时仅 dev 使用内存用户。
 
 ## 目录
 
@@ -83,7 +86,7 @@ save_file → convert_mineru → process_media → classify_domain
 - 领域判定：只允许 `banking` / `securities` / `insurance`；不符则走 `cleanup` 删除本流程所有文件，任务标记失败
   - 注意：**不在节点里抛 Python 异常**。异常会让 langgraph 中断流程，cleanup 没机会执行、文件残留。改为把 domain 置为 `other`，由条件边路由到 cleanup
 - 切块：递归切分，`CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` 可配
-- 入库：BGE-M3 混合向量 → Milvus，按 `doc_id` 先删后插保证幂等
+- 入库：BGE-M3 混合向量 → Milvus，检查集合并自动建表，按 `doc_id` 写完新批次再清旧批次
 
 ## 检索流程
 
@@ -131,12 +134,12 @@ event: error     data: {"message", ...}
 7. **`.env` 每个服务用独立的 key**（`LLM_API_KEY` / `VLM_API_KEY` / `RERANK_API_KEY` / `MCP_WEB_API_KEY`），
    不要多个服务共用一个。
 
-## 骨架阶段现状
+## 当前状态
 
-- 两个 langgraph 图已编排完整，**每个节点只打日志**，无真实 IO；检索节点返回占位文档使主干能一路走到 `generate`
+- 导入图已接入实际文件、模型与存储，依赖配置见 `.env.example`。检索图仍返回占位文档与回答。
 - 配置项全部声明在 `api/core/config.py`，带默认值，未填 `.env` 也能启动
-- 用户/会话/聊天记录在**后端进程内存**（`services/mock_store.py`），进程重启即清空
-- 登录页「模拟权限」勾选会把权限传给后端覆盖该用户实际权限，仅用于验证门禁；接真实用户体系时移除
+- 会话和任务仍为进程内存。用户配置 `POSTGRES_DSN` 后使用 PostgreSQL + Argon2id。
+- 开发内存模式允许勾选已有权限的子集。数据库模式由服务端决定权限。
 - 前端四个页面可用，已在浏览器实测通过
 
 ## 待办与开放项
@@ -160,3 +163,4 @@ event: error     data: {"message", ...}
 | `.CLAUDE/06-接口契约.md` | 全部 HTTP 接口与 SSE 事件 |
 | `.CLAUDE/07-数据模型.md` | Milvus / MongoDB / PostgreSQL 数据结构 |
 | `.CLAUDE/08-风险与待办.md` | 已知风险、实现顺序建议 |
+| `.CLAUDE/09-交接.md` | **接手必读**：当前状态、已做/未做、临时实现、踩过的坑 |

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import ntpath
 import tempfile
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -43,6 +44,7 @@ class TaskInfo(BaseModel):
     status: str
     created_at: str
     error: str | None = None
+    stored_count: int = 0
 
 
 def _to_info(task: Task) -> TaskInfo:
@@ -52,14 +54,15 @@ def _to_info(task: Task) -> TaskInfo:
         status=task.status,
         created_at=task.created_at,
         error=task.error,
+        stored_count=task.result.get("stored_count", 0),
     )
 
 
 @router.post("/upload", response_model=UploadResponse, status_code=status.HTTP_202_ACCEPTED)
 async def upload(file: Annotated[UploadFile, File()]) -> UploadResponse:
-    file_name = Path(file.filename or "").name
-    if not file_name:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件名不能为空")
+    file_name = Path((file.filename or "").replace("\\", "/")).name
+    if not file_name or ":" in file_name or "\x00" in file_name or ntpath.isreserved(file_name):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件名为空或非法")
 
     ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
     if ext not in settings.storage.allowed_extensions:
@@ -69,30 +72,33 @@ async def upload(file: Annotated[UploadFile, File()]) -> UploadResponse:
         )
 
     max_bytes = settings.storage.max_size_mb * 1024 * 1024
-    with tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}") as tmp:
-        temp_path = tmp.name
-        size = 0
-        while chunk := await file.read(_CHUNK_SIZE):
-            size += len(chunk)
-            if size > max_bytes:
-                tmp.close()
-                Path(temp_path).unlink(missing_ok=True)
-                raise HTTPException(
-                    status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    f"文件超过上限 {settings.storage.max_size_mb} MB",
-                )
-            tmp.write(chunk)
-
-    task = registry.create(file_name)
-    enqueue(
-        task,
-        {
-            "task_id": task.task_id,
-            "file_name": file_name,
-            "file_ext": ext,
-            "temp_path": temp_path,
-        },
-    )
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}")
+    try:
+        with tmp:
+            size = 0
+            while chunk := await file.read(_CHUNK_SIZE):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HTTPException(
+                        status.HTTP_413_CONTENT_TOO_LARGE,
+                        f"文件超过上限 {settings.storage.max_size_mb} MB",
+                    )
+                tmp.write(chunk)
+            if not size:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
+        task = registry.create(file_name)
+        enqueue(
+            task,
+            {
+                "task_id": task.task_id,
+                "file_name": file_name,
+                "file_ext": ext,
+                "temp_path": tmp.name,
+            },
+        )
+    except BaseException:
+        Path(tmp.name).unlink(missing_ok=True)
+        raise
 
     logger.info("已接收上传 %s，任务 %s", file_name, task.task_id)
     return UploadResponse(task_id=task.task_id, file_name=file_name)

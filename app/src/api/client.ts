@@ -1,6 +1,6 @@
 /** 后端接口基础封装。 */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 const TOKEN_KEY = 'fina_rag_token'
 
 export class ApiError extends Error {

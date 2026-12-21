@@ -38,6 +38,7 @@ dependencies = [
 
     # 工具
     "httpx",
+    "markdown-it-py>=4",
     "argon2-cffi",
 ]
 
