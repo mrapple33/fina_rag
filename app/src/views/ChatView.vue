@@ -2,9 +2,25 @@
 import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
+import {
+  ArrowUp,
+  ChatLineRound,
+  Delete,
+  Expand,
+  Plus,
+  Search,
+  Close,
+} from '@element-plus/icons-vue'
+import SkylineArt from '@/components/SkylineArt.vue'
 import NodeFlow from '@/components/NodeFlow.vue'
 import type { FlowNode } from '@/types/flow'
-import { chatApi, type Citation, type NodeEvent, type RetrievalTrace, type SessionInfo } from '@/api/chat'
+import {
+  chatApi,
+  type Citation,
+  type NodeEvent,
+  type RetrievalTrace,
+  type SessionInfo,
+} from '@/api/chat'
 import { ApiError } from '@/api/client'
 import { parseData, readSSE } from '@/api/sse'
 
@@ -17,6 +33,22 @@ interface ChatMessage {
   streaming: boolean
 }
 
+const historyOpen = ref(false)
+const composer = ref<HTMLTextAreaElement | null>(null)
+const suggestions = [
+  '银行办理提前支取需要哪些材料？',
+  '证券发行的信息披露有哪些要求？',
+  '保险合同的免责条款有哪些？',
+]
+function prepare(question: string) {
+  input.value = question
+  composer.value?.focus()
+}
+function onKeydown(event: KeyboardEvent) {
+  if (event.isComposing || event.shiftKey) return
+  event.preventDefault()
+  void send()
+}
 const sessions = ref<SessionInfo[]>([])
 const currentSessionId = ref<string | null>(null)
 const messages = ref<ChatMessage[]>([])
@@ -24,7 +56,11 @@ const flowNodes = ref<FlowNode[]>([])
 const input = ref('')
 const streaming = ref(false)
 const scroller = ref<HTMLDivElement | null>(null)
-const domainNames: Record<string, string> = { banking: '银行', insurance: '保险', securities: '证券' }
+const domainNames: Record<string, string> = {
+  banking: '银行',
+  insurance: '保险',
+  securities: '证券',
+}
 const channelNames: Record<string, string> = { hybrid: '混合检索', hyde: 'HyDE', web: '网络检索' }
 
 function scrollToBottom(): void {
@@ -52,6 +88,7 @@ function upsertNode(event: NodeEvent): void {
 
 async function loadMessages(sessionId: string): Promise<void> {
   const list = await chatApi.listMessages(sessionId)
+  if (currentSessionId.value !== sessionId) return
   messages.value = list.map((m) => ({
     id: m.id,
     role: m.role,
@@ -66,6 +103,7 @@ async function loadMessages(sessionId: string): Promise<void> {
 
 async function selectSession(sessionId: string): Promise<void> {
   if (streaming.value) return
+  historyOpen.value = false
   currentSessionId.value = sessionId
   try {
     await loadMessages(sessionId)
@@ -194,51 +232,67 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="chat-page">
-    <!-- 会话列表 -->
-    <aside class="sessions">
-      <div class="sessions-head">
-        <span>会话</span>
-        <el-button size="small" type="primary" plain :disabled="streaming" @click="createSession">
-          新建
-        </el-button>
-      </div>
-
+  <div class="chat-page" @keydown.esc="historyOpen = false">
+    <button
+      v-if="historyOpen"
+      aria-label="关闭会话列表"
+      class="scrim"
+      @click="historyOpen = false"
+    />
+    <aside class="sessions" :class="{ open: historyOpen }">
+      <button class="new" :disabled="streaming" @click="createSession">
+        <el-icon :size="18"><Plus /></el-icon>新建会话
+      </button>
+      <h2>
+        历史会话
+        <button class="mobile" aria-label="关闭" @click="historyOpen = false">
+          <el-icon><Close /></el-icon>
+        </button>
+      </h2>
       <div class="session-list">
         <div
           v-for="session in sessions"
           :key="session.session_id"
-          class="session-item"
+          class="session"
           :class="{ active: session.session_id === currentSessionId }"
-          @click="selectSession(session.session_id)"
         >
-          <span class="session-title">{{ session.title }}</span>
-          <el-button
-            link
-            type="danger"
-            size="small"
+          <button
             :disabled="streaming"
-            @click.stop="removeSession(session.session_id)"
+            class="session-name"
+            :title="session.title"
+            @click="selectSession(session.session_id)"
           >
-            删除
-          </el-button>
+            <el-icon :size="17"><ChatLineRound /></el-icon>
+            <span>{{ session.title }}</span>
+          </button>
+          <button
+            class="remove"
+            aria-label="删除会话"
+            :disabled="streaming"
+            @click="removeSession(session.session_id)"
+          >
+            <el-icon :size="15"><Delete /></el-icon>
+          </button>
         </div>
-
-        <div v-if="sessions.length === 0" class="session-empty">暂无会话</div>
+        <p v-if="!sessions.length" class="session-empty">暂无会话</p>
       </div>
     </aside>
-
-    <!-- 聊天区 -->
-    <section class="panel">
-      <div ref="scroller" class="messages">
-        <el-empty v-if="messages.length === 0" description="问点什么吧" :image-size="72" />
-
-        <div
-          v-for="message in messages"
-          :key="message.id"
-          class="message"
-          :class="message.role"
-        >
+    <section class="panel" :class="{ intro: !messages.length }">
+      <div class="mobile toolbar">
+        <button @click="historyOpen = true">
+          <el-icon><Expand /></el-icon> 历史会话
+        </button>
+        <button :disabled="streaming" @click="createSession">
+          <el-icon><Plus /></el-icon> 新建
+        </button>
+      </div>
+      <div v-if="!messages.length" class="welcome">
+        <SkylineArt class="city" />
+        <h1>今天想查找什么？</h1>
+        <p>检索金融文档，查阅回答依据</p>
+      </div>
+      <div v-else ref="scroller" class="messages">
+        <div v-for="message in messages" :key="message.id" class="message" :class="message.role">
           <div class="bubble">
             {{ message.content || (message.streaming ? '思考中…' : '') }}
             <span v-if="message.streaming" class="cursor">▍</span>
@@ -262,24 +316,24 @@ onMounted(async () => {
 
           <details v-if="message.trace?.recall" class="trace">
             <summary>
-              检索详情 · 保留 {{ message.trace.kept }} / {{ message.trace.reranked?.length }} 条
+              检索详情　保留 {{ message.trace.kept }} / {{ message.trace.reranked?.length }} 条
               <span v-if="Object.keys(message.trace.errors ?? {}).length" class="warning">
                 部分检索失败
               </span>
             </summary>
-            <p>领域　{{ message.trace.domains?.map(d => domainNames[d] ?? d).join('、') }}</p>
+            <p>领域　{{ message.trace.domains?.map((d) => domainNames[d] ?? d).join('、') }}</p>
             <p>改写　{{ message.trace.rewritten_query }}</p>
             <p>
-              混合检索 {{ message.trace.recall.hybrid }} 条 · HyDE {{ message.trace.recall.hyde }} 条
-              · 融合 {{ message.trace.fused?.length }} 条 ·
-              网络 {{ message.trace.web_enabled ? message.trace.recall.web + ' 条' : '未启用' }}
+              混合检索 {{ message.trace.recall.hybrid }} 条　HyDE {{ message.trace.recall.hyde }} 条
+              　融合 {{ message.trace.fused?.length }} 条 · 网络
+              {{ message.trace.web_enabled ? message.trace.recall.web + ' 条' : '未启用' }}
             </p>
             <p v-for="(reason, key) in message.trace.errors" :key="key" class="warning">
               {{ channelNames[key] ?? key }}失败，已跳过（{{ reason }}）
             </p>
             <ol v-if="message.trace.reranked?.length">
               <li v-for="(doc, i) in message.trace.reranked" :key="i">
-                {{ doc.score.toFixed(4) }} · {{ doc.title }}
+                {{ doc.score.toFixed(4) }}　{{ doc.title }}
                 <span v-if="i >= (message.trace.kept ?? 0)">（已过滤）</span>
               </li>
             </ol>
@@ -287,334 +341,380 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div v-if="flowNodes.length" class="flow-bar">
-        <NodeFlow :nodes="flowNodes" />
-      </div>
-
-      <div class="composer">
-        <el-input
-          v-model="input"
-          type="textarea"
-          :rows="3"
-          resize="none"
-          placeholder="输入问题，按 Enter 发送，Shift + Enter 换行"
-          :disabled="streaming"
-          @keydown.enter.exact.prevent="send"
-        />
-        <el-button type="primary" :loading="streaming" :disabled="!input.trim()" @click="send">
-          发送
-        </el-button>
+      <div class="dock">
+        <details v-if="flowNodes.length" class="progress" :open="streaming">
+          <summary>{{ streaming ? '正在处理问题' : '检索流程' }}</summary>
+          <NodeFlow :nodes="flowNodes" />
+        </details>
+        <div class="composer">
+          <textarea
+            ref="composer"
+            v-model="input"
+            rows="2"
+            aria-label="输入问题"
+            placeholder="输入问题，查询银行、证券或保险资料…"
+            :disabled="streaming"
+            @keydown.enter="onKeydown"
+          />
+          <div class="tools">
+            <span
+              ><el-icon :size="16"><Search /></el-icon> 知识库检索</span
+            >
+            <small>Shift + Enter 换行</small>
+            <button :disabled="streaming || !input.trim()" aria-label="发送" @click="send">
+              <el-icon :size="21"><ArrowUp /></el-icon>
+            </button>
+          </div>
+        </div>
+        <div v-if="!messages.length" class="examples">
+          <button v-for="q in suggestions" :key="q" @click="prepare(q)">{{ q }}</button>
+        </div>
+        <p v-else class="notice">请核对引用原文，回答仅供参考。</p>
       </div>
     </section>
   </div>
 </template>
-
 <style scoped>
 .chat-page {
   display: flex;
   height: 100%;
-  min-height: 0;
+  position: relative;
 }
-
-/* ---------------------------------------------------------------- 会话栏 */
 .sessions {
-  width: 248px;
-  flex-shrink: 0;
+  width: clamp(230px, 20vw, 300px);
+  padding: 26px 18px;
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  background: var(--sheet);
-  border-right: 1px solid var(--rule);
-}
-
-.sessions-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--rule-soft);
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.sessions-head :deep(.el-button) {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--t-xs);
-}
-
-.session-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 6px 0;
-}
-
-.session-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 16px;
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.session-item:hover {
   background: var(--paper);
-  color: var(--ink);
 }
-
-/* 当前会话用左侧色条标记，不做整块填充 */
-.session-item.active {
-  background: var(--pine-wash);
-  color: var(--pine);
-  font-weight: 600;
+.new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: white;
+  background: var(--ocean);
+  padding: 11px;
+  border-radius: 9px;
 }
-
-.session-item.active::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2px;
-  background: var(--pine);
+.new:hover {
+  background: var(--navy);
 }
-
-.session-title {
-  overflow: hidden;
+.sessions h2 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin: 30px 10px 12px;
+  display: flex;
+  justify-content: space-between;
+}
+.session-list {
+  overflow: auto;
+}
+.session {
+  display: flex;
+  align-items: center;
+  color: #405866;
+  margin-bottom: 5px;
+  border-radius: 8px;
+}
+.session:hover {
+  background: #e9eef2;
+}
+.session.active {
+  background: #deedeb;
+  color: #085a56;
+  font-weight: 500;
+}
+.session-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 11px 0 11px 11px;
+  min-width: 0;
+}
+.session-name span {
   text-overflow: ellipsis;
+  overflow: hidden;
   white-space: nowrap;
 }
-
-.session-item :deep(.el-button) {
+.remove {
+  padding: 8px;
+  margin-right: 3px;
+  color: var(--muted);
   opacity: 0;
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-  transition: opacity 0.15s;
 }
-
-.session-item:hover :deep(.el-button),
-.session-item.active :deep(.el-button) {
+.session:hover .remove,
+.remove:focus-visible {
   opacity: 1;
 }
-
-.session-item :deep(.el-button:hover) {
-  color: var(--brick);
+.remove:hover {
+  color: var(--red);
 }
-
 .session-empty {
-  padding: 28px 0;
-  text-align: center;
-  font-size: var(--t-xs);
-  color: var(--ink-3);
+  color: var(--muted);
+  padding: 8px;
 }
-
-/* ---------------------------------------------------------------- 聊天区 */
+.mobile,
+.scrim {
+  display: none;
+}
 .panel {
   flex: 1;
   min-width: 0;
+  background: white;
   display: flex;
   flex-direction: column;
 }
-
+.intro {
+  overflow: auto;
+}
+.welcome {
+  text-align: center;
+  margin: auto 0 26px;
+  padding-top: 24px;
+}
+.city {
+  width: min(440px, 65%);
+  color: #52847f;
+  --sky-bg: white;
+  display: block;
+  margin: 0 auto 15px;
+}
+.welcome h1 {
+  font-size: clamp(26px, 2.4vw, 36px);
+  letter-spacing: 0.03em;
+}
+.welcome p {
+  margin-top: 10px;
+  color: var(--muted);
+}
 .messages {
   flex: 1;
-  min-height: 0;
+  padding: 34px 32px 16px;
   overflow-y: auto;
-  padding: 28px 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
 }
-
-/* 答案栏宽控制在 80 字符以内 */
 .message {
-  display: flex;
-  flex-direction: column;
-  max-width: 42rem;
-}
-
-/* Element Plus 默认的空状态插画与这套克制的风格冲突，隐掉只留文字 */
-.messages :deep(.el-empty__image) {
-  display: none;
-}
-
-.messages :deep(.el-empty) {
-  padding: 48px 0;
-}
-
-.message.user {
-  align-self: flex-end;
-  align-items: flex-end;
-  max-width: 30rem;
-}
-
-.message.assistant {
-  align-self: flex-start;
-}
-
-.bubble {
-  padding: 14px 18px;
-  font-size: var(--t-base);
-  line-height: 1.8;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* 提问：松绿实底 */
-.message.user .bubble {
-  padding: 9px 14px;
-  border-radius: 2px;
-  background: var(--pine);
-  color: #fff;
-}
-
-/* 回答：像一段引文——白底、发丝线、左侧一道松绿竖线 */
-.message.assistant .bubble {
-  border: 1px solid var(--rule);
-  border-left: 2px solid var(--pine);
-  border-radius: 2px;
-  background: var(--sheet);
-  color: var(--ink);
-}
-
-.cursor {
-  margin-left: 2px;
-  color: var(--pine);
-  animation: blink 1s steps(2) infinite;
-}
-
-/* ---------------------------------------------------------------- 参考来源 */
-.trace {
-  margin-top: 10px;
-  font-size: var(--t-xs);
-  color: var(--ink-2);
-  line-height: 1.75;
+  margin: 0 auto 28px;
+  max-width: 790px;
   overflow-wrap: anywhere;
 }
-
-.trace summary {
-  cursor: pointer;
-  color: var(--pine);
+.bubble {
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.95;
 }
-
-.trace p, .trace ol {
-  margin: 4px 0;
+.user .bubble {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 86%;
+  background: #edf3f6;
+  padding: 11px 20px;
+  border-radius: 16px 16px 3px 16px;
 }
-
-.trace .warning {
-  color: var(--brick);
+.assistant .bubble::before {
+  content: 'Fina';
+  display: block;
+  font: 600 19px/1.5 var(--serif);
+  color: var(--teal);
+  margin-bottom: 7px;
 }
-
+.cursor {
+  color: var(--teal);
+}
 .citations {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--rule-soft);
-  font-size: var(--t-xs);
+  margin: 20px 0 10px;
+  padding-left: 16px;
+  border-left: 2px solid #d5b278;
+  font-size: 13px;
 }
-
 .citations-title {
-  margin-bottom: 6px;
-  color: var(--ink-3);
+  font-weight: 600;
+  margin-bottom: 7px;
 }
-
 .citation {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
-  overflow-wrap: anywhere;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  color: var(--ink-2);
+  gap: 6px;
+  margin-bottom: 4px;
 }
-
-.cite-index {
-  color: var(--brass);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.cite-index,
+.cite-score,
+.trace,
+.progress {
+  color: var(--muted);
+  font-size: 13px;
 }
-
-.citation a {
-  color: var(--ink-2);
-  text-decoration: none;
-  border-bottom: 1px solid var(--rule);
+.trace {
+  margin-top: 15px;
 }
-
-.citation a:hover {
-  color: var(--pine);
-  border-bottom-color: var(--pine);
+summary {
+  cursor: pointer;
+  width: fit-content;
 }
-
-.citation :deep(.el-tag) {
-  --el-tag-bg-color: transparent;
-  --el-tag-border-color: var(--rule);
-  --el-tag-text-color: var(--ink-3);
-
-  height: 18px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 400;
+.trace p,
+.trace ol {
+  margin: 6px 0 0;
 }
-
-.citation :deep(.el-tag--warning) {
-  --el-tag-border-color: #e6dabb;
-  --el-tag-text-color: var(--brass);
+.trace ol {
+  padding-left: 20px;
 }
-
-.cite-score {
-  margin-left: auto;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+.warning {
+  color: var(--red);
 }
-
-/* ---------------------------------------------------------------- 底部 */
-.flow-bar {
-  padding: 12px 40px;
-  background: var(--sheet);
-  border-top: 1px solid var(--rule-soft);
+.dock {
+  width: min(790px, 100% - 64px);
+  margin: 0 auto;
+  padding-bottom: 18px;
 }
-
+.intro .dock {
+  margin-bottom: auto;
+  padding-bottom: 8vh;
+}
+.progress {
+  max-height: 22vh;
+  overflow: auto;
+  padding: 8px 0;
+}
+.progress[open] summary {
+  margin-bottom: 12px;
+}
 .composer {
+  border: 1px solid #cad8de;
+  border-radius: 18px;
+  padding: 18px 20px 14px;
+  box-shadow: 0 6px 28px #0e35440c;
+}
+.composer:focus-within {
+  border-color: #4c9489;
+  box-shadow: 0 6px 32px #22594d16;
+}
+textarea {
+  width: 100%;
+  resize: none;
+  display: block;
+  border: 0;
+  padding: 0;
+  font-size: 16px;
+  outline: none;
+  background: transparent;
+}
+textarea::placeholder {
+  color: #7a8a95;
+}
+.tools,
+.tools span,
+.tools button {
   display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  padding: 16px 40px 20px;
-  background: var(--sheet);
-  border-top: 1px solid var(--rule);
+  align-items: center;
 }
-
-.composer :deep(.el-textarea__inner) {
-  padding: 10px 12px;
-  font-size: var(--t-base);
-  line-height: 1.7;
-  border-radius: 2px;
+.tools {
+  margin-top: 8px;
+  gap: 15px;
 }
-
-.composer :deep(.el-button) {
-  height: 40px;
-  padding: 0 22px;
+.tools span {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--teal);
+  gap: 6px;
 }
-
-@keyframes blink {
-  50% {
-    opacity: 0;
+.tools small,
+.notice {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tools button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  justify-content: center;
+  color: white;
+  background: var(--teal);
+}
+.tools button:hover:not(:disabled) {
+  background: var(--navy);
+}
+.examples {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.examples button {
+  font-size: 13px;
+  color: #50636e;
+  padding: 7px 12px;
+  border-radius: 7px;
+  background: var(--paper);
+}
+.examples button:hover {
+  color: var(--teal);
+  background: #e6f1ef;
+}
+.notice {
+  text-align: center;
+  margin-top: 12px;
+}
+@media (hover: none) {
+  .remove {
+    opacity: 1;
   }
 }
-
-@media (max-width: 900px) {
+@media (max-width: 800px) {
   .sessions {
-    width: 200px;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: min(85%, 310px);
   }
-
-  .messages,
-  .flow-bar,
+  .sessions:not(.open) {
+    display: none;
+  }
+  .mobile,
+  .scrim {
+    display: block;
+  }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: #0c2b3b66;
+    z-index: 1;
+  }
+  .toolbar {
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+  }
+  .welcome {
+    margin-bottom: 20px;
+  }
+  .messages {
+    padding: 14px 18px;
+  }
+  .dock {
+    width: calc(100% - 32px);
+    padding-bottom: 14px;
+  }
+  .intro .dock {
+    padding-bottom: 24px;
+  }
   .composer {
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 14px;
+  }
+  .tools small {
+    display: none;
+  }
+  .examples {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
   }
 }
 </style>

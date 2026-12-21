@@ -1,133 +1,87 @@
 <script setup lang="ts">
-/** 节点执行进度展示。导入流程与检索流程共用。 */
-
+import { Check, Close, Loading } from '@element-plus/icons-vue'
 import type { FlowNode } from '@/types/flow'
 
 defineProps<{ nodes: FlowNode[] }>()
-
-const STATUS_TEXT: Record<FlowNode['status'], string> = {
-  pending: '等待',
-  running: '执行中',
-  done: '完成',
-  failed: '失败',
-}
+const statusText = { pending: '等待', running: '执行中', done: '完成', failed: '失败' }
 </script>
 
 <template>
-  <div class="flow">
-    <template v-for="(node, index) in nodes" :key="node.name">
-      <div class="step">
-        <div class="pill" :class="node.status" :title="node.error || STATUS_TEXT[node.status]">
-          <span class="dot" />
-          <span class="label">{{ node.label }}</span>
-          <span v-if="node.elapsed !== undefined && node.status === 'done'" class="elapsed">
-            {{ node.elapsed.toFixed(2) }}s
-          </span>
-        </div>
-        <span v-if="index < nodes.length - 1" class="arrow" :class="{ lit: node.status === 'done' }">
-          →
-        </span>
-      </div>
-    </template>
-
-    <div v-if="nodes.length === 0" class="empty">等待流程启动…</div>
-  </div>
+  <ol v-if="nodes.length" class="flow">
+    <li v-for="node in nodes" :key="node.name" :class="node.status" :title="node.error">
+      <span class="indicator" role="img" :aria-label="statusText[node.status]">
+        <el-icon v-if="node.status === 'done'"><Check /></el-icon>
+        <el-icon v-else-if="node.status === 'failed'"><Close /></el-icon>
+        <el-icon v-else-if="node.status === 'running'" class="is-loading"><Loading /></el-icon>
+      </span>
+      <span>{{ node.label }}</span>
+      <small v-if="node.elapsed !== undefined">{{ node.elapsed.toFixed(2) }} s</small>
+      <small v-else>{{ statusText[node.status] }}</small>
+    </li>
+  </ol>
+  <p v-else>等待流程启动…</p>
 </template>
 
 <style scoped>
-/* 节点条做成刻度尺：方形节点 + 发丝线连接，不做圆角药丸 */
 .flow {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  row-gap: 8px;
-}
-
-.step {
-  display: flex;
-  align-items: center;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 3px 0;
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: var(--ink-3);
-  transition: color 0.2s;
-}
-
-.dot {
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid currentColor;
-  flex-shrink: 0;
-}
-
-.pill.running {
-  color: var(--pine);
-  font-weight: 600;
-}
-
-.pill.running .dot {
-  background: var(--pine);
-  animation: pulse 1s ease-in-out infinite;
-}
-
-.pill.done {
+  gap: 18px 24px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
   color: var(--ink);
+  font-size: 13px;
 }
-
-.pill.done .dot {
-  border-color: var(--brass);
-  background: var(--brass);
+li {
+  display: grid;
+  grid-template-columns: 18px auto;
+  gap: 0 7px;
+  align-items: center;
 }
-
-.pill.failed {
-  color: var(--brick);
+.indicator {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 12px;
+  background: #e1e9ed;
 }
-
-.pill.failed .dot {
-  border-color: var(--brick);
-  background: var(--brick);
+.done .indicator {
+  color: white;
+  background: var(--teal);
 }
-
-.elapsed {
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+.failed .indicator {
+  color: white;
+  background: var(--red);
 }
-
-/* 模板里的箭头字符用 font-size 隐去，改画一条发丝线。
-   画短一点：节点条换行时行尾会留下一截悬空短线，短了就不显眼 */
-.arrow {
-  width: 10px;
-  height: 1px;
-  margin: 0 6px;
-  background: var(--rule);
-  color: transparent;
-  font-size: 0;
-  overflow: hidden;
+.running .indicator {
+  color: #926323;
+  background: #ffedc8;
 }
-
-.arrow.lit {
-  background: var(--brass);
+small {
+  grid-column: 2;
 }
-
-.empty {
-  font-size: var(--t-sm);
-  color: var(--ink-3);
+p,
+small {
+  color: var(--muted);
+  font-size: 12px;
 }
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
+.failed,
+.failed small {
+  color: var(--red);
+}
+@media (max-width: 600px) {
+  .flow {
+    display: grid;
+    gap: 12px;
   }
-  50% {
-    opacity: 0.3;
+  li {
+    grid-template-columns: 18px 1fr auto;
+  }
+  small {
+    grid-column: 3;
   }
 }
 </style>

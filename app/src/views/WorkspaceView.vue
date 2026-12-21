@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { Lock } from '@element-plus/icons-vue'
 
 import { useAuthStore } from '@/stores/auth'
 
@@ -13,59 +14,34 @@ function handleLogout(): void {
 </script>
 
 <template>
-  <div class="workspace">
-    <el-empty description=" ">
-      <template #image>
-        <div class="icon">🔒</div>
-      </template>
-      <h2 class="title">您当前没有任何功能权限</h2>
-      <p class="desc">
-        当前账号（{{ auth.user?.username }}）只具备登录权限，无法访问检索或导入页面。
-        <br />
-        请联系管理员为您开通相应权限。
-      </p>
-      <el-button type="primary" plain @click="handleLogout">退出登录</el-button>
-    </el-empty>
-  </div>
+  <section class="workspace">
+    <div>
+      <el-icon :size="32" color="var(--teal)"><Lock /></el-icon>
+      <h1>尚未开通工作权限</h1>
+      <p>账号 {{ auth.user?.username }} 目前仅可登录。请联系管理员开通知识问答或文档导入权限。</p>
+      <el-button type="primary" @click="handleLogout">切换账号</el-button>
+    </div>
+  </section>
 </template>
-
 <style scoped>
 .workspace {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 32px 24px;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  min-height: 100%;
+  background: white;
 }
-
-/* 模板里的 emoji 隐去，用一道黄铜短线代替 */
-.icon {
-  display: none;
+.workspace div {
+  text-align: center;
+  max-width: 370px;
+  overflow-wrap: anywhere;
 }
-
-.workspace :deep(.el-empty__description) {
-  margin-top: 0;
+h1 {
+  margin: 20px 0 12px;
+  font-size: 24px;
 }
-
-.workspace :deep(.el-empty__image) {
-  width: 26px;
-  height: 2px;
-  margin: 0 auto 22px;
-  background: var(--brass);
-}
-
-.title {
-  margin: 0 0 12px;
-  font-size: var(--t-xl);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.desc {
-  max-width: 30rem;
-  margin: 0 auto 24px;
-  font-size: var(--t-base);
-  line-height: 1.85;
-  color: var(--ink-2);
+p {
+  color: var(--muted);
+  margin: 0 0 26px;
 }
 </style>

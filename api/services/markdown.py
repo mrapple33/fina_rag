@@ -74,58 +74,93 @@ def heading(block: Block) -> str:
     return block.text.strip().splitlines()[0].strip("# \t")
 
 
-def _split(text: str) -> Iterator[str]:
-    """优先使用配置中靠前的分隔符，找不到时按字符截断，末块过短则尽量均分。"""
-    cfg = settings.chunk
-    start = 0
-    while len(text) - start > cfg.max_size:
-        limit = start + cfg.max_size
-        left = start + max(cfg.min_size, cfg.overlap + 1)
-        end = limit
-        for sep in cfg.separators:
-            if sep and (index := text.rfind(sep, left, limit)) >= 0:
-                end = index + len(sep)
-                break
-        if len(text) - end + cfg.overlap < cfg.min_size:
-            end = max(left, len(text) + cfg.overlap - cfg.min_size)
-        yield text[start:end].strip()
-        start = end - cfg.overlap
-    yield text[start:].strip()
+# MinerU 有时把章、节、条输出为普通段落。只认行首的独立编号，避免把正文引用切开。
+_NUMBER = r"[零〇一二三四五六七八九十百千万两0-9０-９]+"
+_CHAPTER = re.compile(rf"第{_NUMBER}([编章节])")
+_ARTICLE = rf"第{_NUMBER}条(?:之{_NUMBER})?(?=\s|$)"
+# 转换后「第一章 总则」可能紧贴发布信息。下一段确为第一条时才恢复这个换行。
+_JOINED_FIRST = re.compile(r"(?<=\S)(?=第一章[ \t　]+[^\n。；，！？]{1,30}\n\s*第一条\s)")
+_OUTLINE = re.compile(
+    rf"^[ \t]{{0,3}}(?:"
+    rf"(?P<chapter>第{_NUMBER}[编章节](?:[ \t　]+[^\n。；，！？]{{1,60}})?)"
+    rf"[ \t]*$|(?P<article>{_ARTICLE}))",
+    re.M,
+)
 
 
-def chunk_markdown(text: str, file_title: str) -> list[dict]:
-    cfg = settings.chunk
-    if not (0 < cfg.min_size <= cfg.max_size and 0 <= cfg.overlap < cfg.max_size):
-        raise ValueError("切块配置要求 0 < min_size ≤ max_size，0 ≤ overlap < max_size")
-    parts = list(blocks(text))
-    chunks = []
-    parents = {}
+def _outline(text: str) -> Iterator[Block]:
+    for block in blocks(text):
+        # 同一章的条文可能混用标题和正文格式，统一为条号与原文，避免条号成为下条的父级。
+        if block.kind == "heading" and re.match(_ARTICLE, heading(block)):
+            block = Block("text", heading(block) + "\n")
+        if block.kind != "text":
+            yield block
+            continue
+        body = _JOINED_FIRST.sub("\n", block.text)
+        pos = 0
+        for match in _OUTLINE.finditer(body):
+            if match.start() > pos:
+                yield Block("text", body[pos : match.start()])
+            if match["article"]:
+                yield Block("article", match["article"])
+            else:
+                yield Block("heading", match["chapter"])
+            pos = match.end()
+        if pos < len(body):
+            yield Block("text", body[pos:])
+
+
+@dataclass
+class _Section:
+    title: str
+    parent: str
+    content: str
+    # 父标题在源文件中的位置和当前层级。即使不同章同名，也不会合并。
+    siblings: tuple[int, int] | None = None
+    label: str = ""
+    kind: str = "text"
+    summary: str = ""
+
+    def labeled(self) -> str:
+        return f"{self.label}\n{self.content}" if self.label else self.content
+
+
+def _sections(text: str, file_title: str) -> Iterator[_Section]:
+    parts = list(_outline(text))
+    stack: dict[int, tuple[int, str]] = {}
+    levels: dict[str, int] = {}
     pending = []
-
-    def add(content: str, kind: str, vector_text: str = ""):
-        titles = list(parents.values())
-        if content.strip():
-            chunks.append(
-                {
-                    "title": titles[-1] if titles else file_title,
-                    "parent_title": titles[-2] if len(titles) >= 2 else "",
-                    "chunk_index": len(chunks),
-                    "content": content.strip(),
-                    "kind": kind,
-                    "vector_text": vector_text or content.strip(),
-                }
-            )
+    title, parent, label = file_title, "", ""
+    siblings = None
 
     def flush():
-        for segment in _split("".join(pending).strip()):
-            add(segment, "text")
+        content = "".join(pending).strip()
         pending.clear()
+        if content:
+            yield _Section(title, parent, content, siblings, label)
 
     for i, block in enumerate(parts):
         if block.kind == "heading":
-            flush()
-            parents = {n: title for n, title in parents.items() if n < block.level}
-            parents[block.level] = heading(block)
+            yield from flush()
+            title = heading(block)
+            chapter = _CHAPTER.match(title)
+            level = block.level
+            if chapter:
+                # 缺失 # 时优先沿用前面同类标题的层级。
+                unit = chapter[1]
+                level = level or levels.get(unit, max(stack, default=0) + 1)
+                levels[unit] = level
+            stack = {n: item for n, item in stack.items() if n < level}
+            parent_id, parent = stack[max(stack)] if stack else (-1, "")
+            stack[level] = (i, title)
+            siblings = None if chapter else (parent_id, level)
+            label = block.text.strip()
+        elif block.kind == "article":
+            yield from flush()
+            parent_id, parent = stack[max(stack)] if stack else (-1, "")
+            title, label = block.text, ""
+            siblings = (parent_id, 0)
+            pending.append(block.text)  # 条号属于原文，合并时也要保留。
         elif block.kind in ("image", "table"):
             summary = ""
             if block.kind == "table" and pending:
@@ -141,11 +176,99 @@ def chunk_markdown(text: str, file_title: str) -> list[dict]:
                     summary = match[1]
                     block.text += match[0]
                     after.text = after.text[match.end() :]
-            flush()
-            add(block.text, block.kind, summary)
+            yield from flush()
+            yield _Section(title, parent, block.text.strip(), kind=block.kind, summary=summary)
         else:
             pending.append(block.text)
-    flush()
+    yield from flush()
+
+
+def _join(left: _Section, right: _Section) -> _Section | None:
+    if left.siblings is None or left.siblings != right.siblings:
+        return None
+    if len(left.content) + len(right.content) + 2 > settings.chunk.max_size:
+        return None
+    content = left.labeled() + "\n\n" + right.labeled()
+    title = f"{left.title}、{right.title}"
+    if len(content) > settings.chunk.max_size or len(title.encode()) > 4096:
+        return None
+    return _Section(title, left.parent, content, left.siblings)
+
+
+def _merge_small(sections: list[_Section]) -> Iterator[_Section]:
+    """短节优先向后合并，末尾或下节放不下时再尝试向前合并。"""
+    minimum = settings.chunk.min_size
+    previous = None
+    i = 0
+    while i < len(sections):
+        current = sections[i]
+        i += 1
+        while len(current.content) < minimum and i < len(sections):
+            merged = _join(current, sections[i])
+            if not merged:
+                break
+            current = merged
+            i += 1
+        if previous and len(current.content) < minimum:
+            merged = _join(previous, current)
+            if merged:
+                previous = merged
+                continue
+        if previous:
+            yield previous
+        previous = current
+    if previous:
+        yield previous
+
+
+def _split(text: str) -> Iterator[str]:
+    """只在超长小节内切分，优先保留完整段落、句子，并为末块预留空间。"""
+    cfg = settings.chunk
+    start = 0
+    while len(text) - start > cfg.max_size:
+        left = start + max(cfg.min_size, cfg.overlap + 1)
+        limit = min(start + cfg.max_size, max(left, len(text) + cfg.overlap - cfg.min_size))
+        end = limit
+        for sep in cfg.separators:
+            if not sep:
+                continue
+            index = text.rfind(sep, max(start, left - len(sep)), limit)
+            # 金融文本中的利率和金额常有小数点。
+            while (
+                sep == "."
+                and index > start
+                and text[index - 1].isdigit()
+                and text[index + 1].isdigit()
+            ):
+                index = text.rfind(sep, left - 1, index)
+            if index >= 0:
+                end = index + len(sep)
+                break
+        if segment := text[start:end].strip():
+            yield segment
+        start = end - cfg.overlap
+    if tail := text[start:].strip():
+        yield tail
+
+
+def chunk_markdown(text: str, file_title: str) -> list[dict]:
+    cfg = settings.chunk
+    if not (0 < cfg.min_size <= cfg.max_size and 0 <= cfg.overlap < cfg.max_size):
+        raise ValueError("切块配置要求 0 < min_size ≤ max_size，0 ≤ overlap < max_size")
+    chunks = []
+    for section in _merge_small(list(_sections(text, file_title))):
+        segments = _split(section.content) if section.kind == "text" else [section.content]
+        for content in segments:
+            chunks.append(
+                {
+                    "title": section.title,
+                    "parent_title": section.parent,
+                    "chunk_index": len(chunks),
+                    "content": content,
+                    "kind": section.kind,
+                    "vector_text": section.summary or content,
+                }
+            )
     if not chunks:
         raise ValueError("文档没有可入库的正文")
     return chunks

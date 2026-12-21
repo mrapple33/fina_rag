@@ -183,6 +183,24 @@ def chunk():
         assert all(c["chunk_index"] == i for i, c in enumerate(chunks))
 
 
+@case("本地模拟规章，验证章节与相邻条文合并")
+def chunk_clauses():
+    path = DATA / "clauses.md"
+    state = {**META, "file_name": path.name, "enriched_md_path": str(path)}
+    chunks = call(nodes.chunk, state)["chunks"]
+    report["sections"] = [(c["parent_title"], c["title"], len(c["content"])) for c in chunks]
+    assert "mutated_inputs" not in report
+    assert list(report["delta"]) == ["chunks"]
+    assert [c["chunk_index"] for c in chunks] == list(range(len(chunks)))
+    assert [(c["parent_title"], c["title"]) for c in chunks[1:]] == [
+        ("第一章 总 则", "第一条、第二条"),
+        ("第二章 支取", "第三条、第四条"),
+        ("第三章 附则", "第五条"),
+    ]
+    assert chunks[0]["content"] == "模拟公告"
+    assert all(c["content"] == c["vector_text"] for c in chunks)
+
+
 @case("常驻 BGE-M3，多批次编码，模拟 Milvus 写入")
 def embed_store():
     client = Mock()

@@ -1,66 +1,100 @@
-"""导入任务注册表与后台执行器。
-
-骨架阶段：任务状态与事件都放在进程内存里，SSE 端点轮询事件列表。
-单进程、无 TTL，接入真实部署时需要换成 Redis 之类的共享存储。
-"""
+"""单进程导入执行器。PostgreSQL 保存历史，内存只保留活跃任务和待补写终态。"""
 
 from __future__ import annotations
 
 import asyncio
 import uuid
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from threading import Lock
 
+import psycopg
+
+from api.core.config import settings
 from api.core.logging import get_logger
 from api.core.progress import reset_emitter, set_emitter
 from api.core.sse import SSEEvent, done_event, error_event
 from api.graphs.ingest.graph import ingest_graph
 from api.graphs.ingest.nodes import discard_artifacts
 from api.graphs.ingest.state import IngestState
+from api.services import ingest_history
+from api.services.ingest_history import Task
 from api.services.vector_store import FinalizeError
 
 logger = get_logger(__name__)
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
-
-
-@dataclass(slots=True)
-class Task:
-    task_id: str
-    file_name: str
-    created_at: str
-    status: str = "running"
-    events: list[SSEEvent] = field(default_factory=list)
-    finished: bool = False
-    error: str | None = None
-    result: dict[str, Any] = field(default_factory=dict)
-
-
 class TaskRegistry:
     def __init__(self) -> None:
         self._tasks: dict[str, Task] = {}
+        self._lock = Lock()
+        self._ready = False
 
-    def create(self, file_name: str) -> Task:
+    def _prepare(self) -> None:
+        # 首次访问时再恢复，连接失败允许后续重试，且不会阻塞登录或检索。
+        with self._lock:
+            if not self._ready:
+                ingest_history.interrupt_unfinished()
+                self._ready = True
+            pending = [task for task in self._tasks.values() if task.finished]
+        for task in pending:
+            ingest_history.save(task)
+            with self._lock:
+                self._tasks.pop(task.task_id, None)
+
+    def create(self, file_name: str, user_id: str = "") -> Task:
         task = Task(
             task_id=f"t-{uuid.uuid4().hex}",
             file_name=file_name,
-            created_at=_now(),
+            user_id=user_id,
+            created_at=datetime.now(UTC).isoformat(),
         )
-        self._tasks[task.task_id] = task
+        if settings.postgres.dsn:
+            self._prepare()
+        with self._lock:
+            self._tasks[task.task_id] = task
+        # 数据库一旦对列表可见，SSE 必须能取得同一个活跃对象。
+        if settings.postgres.dsn:
+            try:
+                ingest_history.create(task)
+            except Exception:
+                with self._lock:
+                    self._tasks.pop(task.task_id, None)
+                raise
         return task
 
-    def get(self, task_id: str) -> Task | None:
-        return self._tasks.get(task_id)
+    def get(self, task_id: str, user_id: str = "") -> Task | None:
+        with self._lock:
+            task = self._tasks.get(task_id)
+        if task:
+            return task if task.user_id == user_id else None
+        if settings.postgres.dsn:
+            self._prepare()
+            return ingest_history.find(task_id, user_id)
+        return None
 
-    def list(self) -> list[Task]:
-        return sorted(self._tasks.values(), key=lambda t: t.created_at, reverse=True)
+    def list(self, user_id: str = "", limit: int | None = None, offset: int = 0) -> list[Task]:
+        if settings.postgres.dsn:
+            self._prepare()
+            return ingest_history.recent(user_id, limit, offset)
+        with self._lock:
+            tasks = [t for t in self._tasks.values() if t.user_id == user_id]
+        tasks.sort(key=lambda t: t.created_at, reverse=True)
+        return tasks[offset:][:limit]
 
     def push(self, task: Task, event: SSEEvent) -> None:
         task.events.append(event)
+        if not settings.postgres.dsn:
+            return
+        try:
+            ingest_history.save(task)
+        except psycopg.Error as exc:
+            # 进度存储故障不能触发已经入库的文件和图片回滚。
+            logger.error("任务 %s 进度待补写 (%s)", task.task_id, type(exc).__name__)
+        else:
+            if task.status != "running":
+                with self._lock:
+                    self._tasks.pop(task.task_id, None)
 
 
 registry = TaskRegistry()

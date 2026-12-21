@@ -44,6 +44,11 @@ cd app && npm install && npm run dev
 后端的 uv 环境仅通过本机 HTTP 请求向量。服务单进程预热一次，串行处理导入和检索请求，避免重复占用显存。
 服务不可用时导入会报错，检索记录对应分支错误。单节点复测见 [node_checks](node_checks/README.md)。
 
+配置 `POSTGRES_DSN` 后，账号与导入历史共用 PostgreSQL。已有用户表的环境也要执行一次
+[初始化 SQL](init_postgresql.sql) 新增 `ingest_tasks` 和索引，重复执行不会重置现有账号。
+导入页按账号展示历史，点击「查看流程」回放节点和耗时。「隐藏流程」只收起详情，当前浏览器会按账号记住选择。
+未配置 DSN 的开发环境仍使用内存，重启后历史会丢失。
+
 未填 `.env` 可以启动后端。纯文本 Markdown 导入至少需要 LLM、BGE-M3 向量服务与 Milvus。
 PDF、DOC、DOCX 还需要 MinerU，包含图片时需要 MinIO 与视觉模型。请使用单个后端 worker。
 检索需额外配置 DashScope 重排模型及密钥。配置 `MONGO_URI` 启用会话持久化。

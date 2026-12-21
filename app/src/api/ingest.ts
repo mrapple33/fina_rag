@@ -25,8 +25,8 @@ export const ingestApi = {
     return request<UploadResponse>('/api/ingest/upload', { method: 'POST', body: form })
   },
 
-  listTasks() {
-    return request<TaskInfo[]>('/api/ingest/tasks')
+  listTasks(limit = 21, offset = 0) {
+    return request<TaskInfo[]>(`/api/ingest/tasks?limit=${limit}&offset=${offset}`)
   },
 
   getTask(taskId: string) {
@@ -34,7 +34,7 @@ export const ingestApi = {
   },
 
   /** 返回未解析的 SSE 响应，交给 readSSE 逐条读取。 */
-  events(taskId: string) {
-    return openStream(`/api/ingest/tasks/${taskId}/events`)
+  events(taskId: string, signal?: AbortSignal) {
+    return openStream(`/api/ingest/tasks/${taskId}/events`, { signal })
   },
 }

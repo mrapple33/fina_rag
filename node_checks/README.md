@@ -1,5 +1,30 @@
 # 导入与检索节点验证
 
+## 导入记录及页面
+
+从项目根运行 `./.venv/Scripts/python.exe -X utf8 -m pytest -q node_checks/test_ingest_history.py`。接口测试使用内存和虚拟账号。数据库测试需要已建表的 `POSTGRES_DSN` 和临时表权限，在独立事务里创建同名临时表，验证成功、重启中断、断线补写和回放后回滚。没有配置 DSN 时跳过该项。
+
+前端检查使用本机 Chrome、静态构建和模拟请求。截图写入 `node_checks/results`，脚本不会连接应用后端。PowerShell 可执行以下命令。
+
+~~~powershell
+npm --prefix app run build
+npm install --prefix node_checks/work/ui --no-audit --no-fund --ignore-scripts playwright-core
+$env:NODE_PATH = (Resolve-Path node_checks/work/ui/node_modules).Path
+node node_checks/check_frontend.cjs
+~~~
+
+## 结构化切块单节点复测
+
+使用 [虚构规章](data/clauses.md) 检查混排标题和条号。以下命令都离线运行，不写入 Milvus。
+
+~~~powershell
+.\.venv\Scripts\python.exe -X utf8 -m node_checks chunk_clauses
+.\.venv\Scripts\python.exe -X utf8 -m node_checks chunk
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q node_checks/test_chunking.py
+~~~
+
+在最小 200、最大 600、重叠 100 字符的配置下，[条文报告](results/chunk_clauses.json) 应有 4 块。公告单独保留，第一、二条和第三、四条分别合并，第五条独立。核对 `delta` 仅包含 `chunks`，`after` 中的原始输入未变。[长文报告](results/chunk.json) 另检验超长正文、表格和图片。
+
 ## 本机向量服务单节点复测
 
 按 [启动说明](../README.md) 启动向量服务，确认健康检查返回 ready。以下命令逐条执行。每次单独构造输入并调用一个节点，使用真实本机 BGE-M3 和模拟 Milvus。HyDE 会调用已配置的 LLM。

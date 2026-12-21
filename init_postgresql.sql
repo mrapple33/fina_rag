@@ -24,4 +24,23 @@ VALUES (
 )
 ON CONFLICT (username) DO NOTHING;
 
+-- 导入历史。每个任务只有少量节点，事件和任务摘要在同一行原子更新。
+CREATE TABLE IF NOT EXISTS ingest_tasks (
+    task_id       VARCHAR(64) PRIMARY KEY,
+    user_id       BIGINT NOT NULL REFERENCES users(id),
+    file_name     TEXT NOT NULL,
+    status        TEXT NOT NULL CHECK (status IN ('running', 'completed', 'failed')),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at   TIMESTAMPTZ,
+    stored_count  INTEGER NOT NULL DEFAULT 0 CHECK (stored_count >= 0),
+    error         TEXT,
+    events        JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(events) = 'array')
+);
+
+CREATE INDEX IF NOT EXISTS ingest_tasks_user_created_idx
+    ON ingest_tasks (user_id, created_at DESC, task_id DESC);
+CREATE INDEX IF NOT EXISTS ingest_tasks_running_idx
+    ON ingest_tasks (status) WHERE status = 'running';
+
 COMMIT;

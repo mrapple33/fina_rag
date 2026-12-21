@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { ArrowDown, ChatDotRound, FolderOpened, SwitchButton } from '@element-plus/icons-vue'
+import BrandMark from '@/components/BrandMark.vue'
 
 import { Permission, PERMISSION_LABELS, type PermissionCode } from '@/constants/permissions'
 import { useAuthStore } from '@/stores/auth'
@@ -12,8 +14,9 @@ const router = useRouter()
 
 const navItems = computed(() => {
   const items: { name: string; path: string; label: string }[] = []
-  if (auth.has(Permission.RETRIEVE)) items.push({ name: 'chat', path: '/chat', label: '检索' })
-  if (auth.has(Permission.IMPORT)) items.push({ name: 'import', path: '/import', label: '导入' })
+  if (auth.has(Permission.RETRIEVE)) items.push({ name: 'chat', path: '/chat', label: '知识问答' })
+  if (auth.has(Permission.IMPORT))
+    items.push({ name: 'import', path: '/import', label: '文档导入' })
   return items
 })
 
@@ -33,148 +36,172 @@ function handleLogout(): void {
 
 <template>
   <div class="layout">
-    <header class="header">
-      <div class="brand">
-        <span class="brand-mark">◆</span>
-        <span class="brand-name">fina-rag</span>
-        <span class="brand-sub">金融检索助手</span>
-      </div>
-
-      <nav class="nav">
+    <header>
+      <router-link class="home" to="/" aria-label="Fina 金融智库首页"><BrandMark /></router-link>
+      <nav aria-label="主导航">
         <router-link
           v-for="item in navItems"
           :key="item.name"
           :to="item.path"
-          class="nav-item"
           :class="{ active: route.name === item.name }"
         >
+          <el-icon :size="18"
+            ><component :is="item.name === 'chat' ? ChatDotRound : FolderOpened"
+          /></el-icon>
           {{ item.label }}
         </router-link>
       </nav>
-
-      <div class="user">
-        <el-tag v-for="tag in permissionTags" :key="tag.code" size="small" effect="plain">
-          {{ tag.label }}
-        </el-tag>
-        <span class="username">{{ auth.user?.username }}</span>
-        <el-button link type="danger" @click="handleLogout">退出</el-button>
-      </div>
+      <el-dropdown trigger="click" placement="bottom-end" @command="handleLogout">
+        <button class="user" aria-label="账号与权限">
+          <span class="avatar">{{ auth.user?.username.slice(0, 1).toUpperCase() }}</span>
+          <span class="username">{{ auth.user?.username }}</span>
+          <el-icon><ArrowDown /></el-icon>
+        </button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <div class="account">
+              <strong>{{ auth.user?.username }}</strong>
+              <p>当前权限</p>
+              <span v-for="tag in permissionTags" :key="tag.code">{{ tag.label }}</span>
+            </div>
+            <el-dropdown-item divided :icon="SwitchButton" command="logout"
+              >退出登录</el-dropdown-item
+            >
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </header>
-
-    <main class="main">
-      <router-view />
-    </main>
+    <main><router-view /></main>
   </div>
 </template>
 
 <style scoped>
 .layout {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
-
-/* 顶栏只靠一条发丝线分隔，不加投影 */
-.header {
+header {
+  background: var(--navy);
   display: flex;
   align-items: center;
-  gap: 28px;
-  height: 52px;
-  padding: 0 24px;
-  background: var(--sheet);
-  border-bottom: 1px solid var(--rule);
-  flex-shrink: 0;
+  height: 68px;
+  flex: none;
+  padding: 0 clamp(20px, 4vw, 70px);
+  gap: clamp(36px, 6vw, 112px);
 }
-
-.brand {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.brand-mark {
-  color: var(--brass);
-  font-size: 11px;
-  transform: translateY(-2px);
-}
-
-.brand-name {
-  font-size: var(--t-md);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-}
-
-.brand-sub {
-  padding-left: 8px;
-  border-left: 1px solid var(--rule);
-  font-size: var(--t-xs);
-  color: var(--ink-3);
-}
-
-/* 导航用底线标记当前页，而不是填充色块 */
-.nav {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-  height: 100%;
-}
-
-.nav-item {
-  position: relative;
+.home {
   display: inline-flex;
-  align-items: center;
-  padding: 0 14px;
-  font-size: var(--t-base);
-  color: var(--ink-2);
+  font-size: 18px;
   text-decoration: none;
-  transition: color 0.15s;
 }
-
-.nav-item:hover {
-  color: var(--ink);
+nav {
+  height: 100%;
+  flex: 1;
+  display: flex;
+  gap: 32px;
 }
-
-.nav-item.active {
-  color: var(--pine);
-  font-weight: 600;
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c1d0d5;
+  text-decoration: none;
+  font-size: 15px;
+  position: relative;
+  white-space: nowrap;
 }
-
-.nav-item.active::after {
+nav a:hover,
+nav a.active {
+  color: white;
+}
+nav a.active::after {
   content: '';
   position: absolute;
-  inset: auto 14px -1px;
-  height: 2px;
-  background: var(--pine);
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--gold);
 }
-
+nav .active .el-icon {
+  color: var(--gold);
+}
 .user {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
+  color: #f0f4f4;
 }
-
-.user :deep(.el-tag) {
-  --el-tag-border-color: var(--rule);
-  --el-tag-text-color: var(--ink-3);
-  --el-tag-bg-color: transparent;
-
-  height: 20px;
-  padding: 0 6px;
-  font-size: var(--t-xs);
-}
-
 .username {
-  padding-left: 10px;
-  border-left: 1px solid var(--rule);
-  font-size: var(--t-sm);
-  color: var(--ink);
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.main {
-  flex: 1;
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #284754;
+  color: var(--gold);
+  border: 1px solid #536b70;
+  font-weight: 600;
+}
+.account {
+  padding: 12px 18px;
+  min-width: 190px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+.account p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+.account span {
+  color: var(--teal);
+  margin-right: 10px;
+  font-size: 13px;
+}
+main {
   min-height: 0;
+  flex: 1;
   overflow: auto;
+}
+@media (max-width: 720px) {
+  header {
+    gap: 16px;
+    height: 58px;
+    padding: 0 16px;
+  }
+  .home {
+    font-size: 15px;
+  }
+  .home :deep(.brand span),
+  .username,
+  nav .el-icon,
+  .user .el-icon {
+    display: none;
+  }
+  nav {
+    gap: 18px;
+    justify-content: center;
+  }
+  nav a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  nav {
+    gap: 12px;
+  }
+  .home {
+    font-size: 13px;
+  }
 }
 </style>

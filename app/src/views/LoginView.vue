@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import BrandMark from '@/components/BrandMark.vue'
+import SkylineArt from '@/components/SkylineArt.vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import {
-  ALL_PERMISSIONS,
-  PERMISSION_LABELS,
-  type PermissionCode,
-} from '@/constants/permissions'
+import { ALL_PERMISSIONS, PERMISSION_LABELS, type PermissionCode } from '@/constants/permissions'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -42,7 +40,6 @@ async function handleLogin(): Promise<void> {
       loginForm.password,
       mockPermissions.value ? loginForm.permissions : undefined,
     )
-    ElMessage.success(`欢迎回来，${loginForm.username}`)
     await router.push(auth.landingPath)
   } catch (error) {
     ElMessage.error(error instanceof ApiError ? error.message : '登录失败')
@@ -70,6 +67,7 @@ async function handleRegister(): Promise<void> {
     loginForm.permissions = created.permissions as PermissionCode[]
     registerForm.username = ''
     registerForm.password = ''
+    registerForm.authorizer_password = ''
     activeTab.value = 'login'
   } catch (error) {
     ElMessage.error(error instanceof ApiError ? error.message : '创建失败')
@@ -81,268 +79,229 @@ async function handleRegister(): Promise<void> {
 
 <template>
   <div class="login-page">
-    <div class="card">
-      <div class="head">
-        <div class="brand">◆ fina-rag</div>
-        <p class="sub">金融领域 RAG 知识库检索系统</p>
+    <section class="cover">
+      <BrandMark />
+      <div class="intro">
+        <h1>金融知识检索</h1>
+        <p>从银行、证券与保险文档中查找答案，追溯原文。</p>
       </div>
+      <SkylineArt class="city" />
+    </section>
+    <main>
+      <div class="form-area">
+        <h2>{{ activeTab === 'login' ? '欢迎回来' : '创建用户' }}</h2>
+        <el-tabs v-model="activeTab" class="tabs">
+          <!-- 登录 -->
+          <el-tab-pane label="账号登录" name="login">
+            <el-form :model="loginForm" label-position="top" @submit.prevent="handleLogin">
+              <el-form-item label="用户名">
+                <el-input
+                  v-model="loginForm.username"
+                  placeholder="请输入用户名"
+                  autocomplete="username"
+                />
+              </el-form-item>
 
-      <el-tabs v-model="activeTab" class="tabs">
-        <!-- 登录 -->
-        <el-tab-pane label="登录" name="login">
-          <el-form :model="loginForm" label-position="top" @submit.prevent="handleLogin">
-            <el-form-item label="用户名">
-              <el-input v-model="loginForm.username" placeholder="admin" autocomplete="username" />
-            </el-form-item>
+              <el-form-item label="密码">
+                <el-input
+                  v-model="loginForm.password"
+                  type="password"
+                  show-password
+                  placeholder="请输入密码"
+                  autocomplete="current-password"
+                />
+              </el-form-item>
 
-            <el-form-item label="密码">
-              <el-input
-                v-model="loginForm.password"
-                type="password"
-                show-password
-                placeholder="请输入密码"
-                autocomplete="current-password"
-                @keyup.enter="handleLogin"
-              />
-            </el-form-item>
+              <el-form-item v-if="mockPermissions" label="模拟权限（仅可减少已有权限）">
+                <el-checkbox-group v-model="loginForm.permissions">
+                  <el-checkbox v-for="code in ALL_PERMISSIONS" :key="code" :value="code">
+                    {{ PERMISSION_LABELS[code] }}
+                  </el-checkbox>
+                </el-checkbox-group>
+                <div class="hint">需保留登录权限，其余选项决定可使用的功能。</div>
+              </el-form-item>
 
-            <el-form-item v-if="mockPermissions" label="模拟权限（仅可减少已有权限）">
-              <el-checkbox-group v-model="loginForm.permissions">
-                <el-checkbox v-for="code in ALL_PERMISSIONS" :key="code" :value="code">
-                  {{ PERMISSION_LABELS[code] }}
-                </el-checkbox>
-              </el-checkbox-group>
-              <div class="hint">
-                取消「登录」后点击登录会被拒绝；取消「检索」或「导入」则登录后看不到对应页面。
-              </div>
-            </el-form-item>
+              <el-button type="primary" class="submit" :loading="loginLoading" native-type="submit">
+                登录
+              </el-button>
+            </el-form>
+          </el-tab-pane>
 
-            <el-button
-              type="primary"
-              class="submit"
-              :loading="loginLoading"
-              @click="handleLogin"
-            >
-              登录
-            </el-button>
-          </el-form>
-        </el-tab-pane>
+          <!-- 创建用户 -->
+          <el-tab-pane label="创建用户" name="register">
+            <el-form :model="registerForm" label-position="top" @submit.prevent="handleRegister">
+              <el-form-item label="新用户名">
+                <el-input v-model="registerForm.username" placeholder="至少 3 个字符" />
+              </el-form-item>
 
-        <!-- 创建用户 -->
-        <el-tab-pane label="创建用户" name="register">
-          <el-form :model="registerForm" label-position="top" @submit.prevent="handleRegister">
-            <el-form-item label="新用户名">
-              <el-input v-model="registerForm.username" placeholder="至少 3 个字符" />
-            </el-form-item>
+              <el-form-item label="新密码">
+                <el-input
+                  v-model="registerForm.password"
+                  type="password"
+                  show-password
+                  placeholder="至少 6 个字符"
+                />
+              </el-form-item>
 
-            <el-form-item label="新密码">
-              <el-input
-                v-model="registerForm.password"
-                type="password"
-                show-password
-                placeholder="至少 6 个字符"
-              />
-            </el-form-item>
+              <el-divider>授权账号</el-divider>
 
-            <el-divider>授权账号</el-divider>
+              <el-form-item label="授权用户名">
+                <el-input v-model="registerForm.authorizer_username" />
+              </el-form-item>
 
-            <el-form-item label="授权用户名">
-              <el-input v-model="registerForm.authorizer_username" />
-            </el-form-item>
+              <el-form-item label="授权密码">
+                <el-input
+                  v-model="registerForm.authorizer_password"
+                  type="password"
+                  show-password
+                  placeholder="该账号必须具备「创建用户」权限"
+                />
+              </el-form-item>
 
-            <el-form-item label="授权密码">
-              <el-input
-                v-model="registerForm.authorizer_password"
-                type="password"
-                show-password
-                placeholder="该账号必须具备「创建用户」权限"
-                @keyup.enter="handleRegister"
-              />
-            </el-form-item>
+              <div class="hint">新账号默认可登录并使用知识问答。</div>
 
-            <div class="hint">
-              新建用户默认只有「登录」与「检索」权限，不含导入与创建用户。
-            </div>
+              <el-button
+                type="primary"
+                class="submit"
+                :loading="registerLoading"
+                native-type="submit"
+              >
+                创建
+              </el-button>
+            </el-form>
+          </el-tab-pane>
+        </el-tabs>
 
-            <el-button
-              type="primary"
-              class="submit"
-              :loading="registerLoading"
-              @click="handleRegister"
-            >
-              创建
-            </el-button>
-          </el-form>
-        </el-tab-pane>
-      </el-tabs>
-
-      <div v-if="mockPermissions" class="foot">开发模式：默认账号 admin / admin123，用户数据存于后端进程内存</div>
-    </div>
+        <p v-if="mockPermissions" class="hint">
+          开发环境默认账号 admin，密码 admin123。重启后清空内存数据。
+        </p>
+      </div>
+    </main>
   </div>
 </template>
 
 <style scoped>
 .login-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100%;
-  padding: 40px 20px;
-  background: var(--paper);
-}
-
-/* 左侧松绿面板通高，右侧表单；靠 grid 拆栏，不改模板结构 */
-.card {
   display: grid;
-  grid-template-columns: 280px minmax(340px, 400px);
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas:
-    'head tabs'
-    'head tabs'
-    'head foot';
-  width: 100%;
-  max-width: 680px;
-  background: var(--sheet);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  overflow: hidden;
+  grid-template-columns: 52% 1fr;
+  min-height: 100%;
+  background: white;
 }
-
-/* 全站唯一的大面积色块：凹版油墨的绿 + 极淡的横向刻线 */
-.head {
-  grid-area: head;
+.cover {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 28px 26px;
-  color: #fff;
-  background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 4%) 0 1px, transparent 1px 6px),
-    linear-gradient(165deg, #12705d 0%, #0a463a 100%);
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(150deg, #082330, #103646 75%);
+  padding: clamp(36px, 5vw, 88px);
+  color: white;
+  overflow: hidden;
 }
-
-.head::before {
-  content: '';
-  display: block;
-  width: 26px;
-  height: 2px;
-  margin-bottom: 18px;
-  background: #c9a455;
-}
-
 .brand {
-  font-size: var(--t-xl);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: #fff;
+  font-size: 22px;
 }
-
-.sub {
-  margin-top: 8px;
-  font-size: var(--t-sm);
-  line-height: 1.6;
-  color: rgb(255 255 255 / 72%);
+.intro {
+  margin: auto 0;
+  padding: 56px 0 min(34vw, 44vh);
 }
-
-.tabs {
-  grid-area: tabs;
-  padding: 30px 32px 12px;
+.intro h1 {
+  font: 600 clamp(38px, 3.8vw, 66px)/1.4 var(--serif);
+  letter-spacing: 0.06em;
 }
-
-.tabs :deep(.el-tabs__header) {
+.intro p {
+  margin-top: 17px;
+  color: #d5e0e1;
+  font-size: clamp(14px, 1.15vw, 19px);
+  line-height: 1.9;
+}
+.city {
+  color: var(--gold);
+  width: 120%;
+  position: absolute;
+  bottom: 1%;
+  right: -4%;
+  z-index: -1;
+  max-height: 54%;
+}
+main {
+  display: flex;
+  align-items: center;
+  padding: 46px 8%;
+}
+.form-area {
+  max-width: 380px;
+  min-width: 0;
+  width: 100%;
+  margin: auto;
+}
+h2 {
+  font-size: 30px;
   margin-bottom: 22px;
+  letter-spacing: 0.025em;
 }
-
 .tabs :deep(.el-tabs__nav-wrap::after) {
   height: 1px;
-  background: var(--rule);
+  background: var(--line);
 }
-
 .tabs :deep(.el-tabs__item) {
-  font-size: var(--t-base);
-  color: var(--ink-3);
+  font-size: 15px;
+  height: 48px;
 }
-
-.tabs :deep(.el-tabs__item.is-active) {
-  color: var(--pine);
-  font-weight: 600;
+.tabs :deep(.el-tabs__header) {
+  margin-bottom: 26px;
 }
-
-.tabs :deep(.el-tabs__active-bar) {
-  height: 2px;
-  background: var(--pine);
-}
-
 .tabs :deep(.el-form-item) {
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
-
 .tabs :deep(.el-form-item__label) {
-  padding-bottom: 6px;
-  font-size: var(--t-sm);
-  line-height: 1.5;
-  color: var(--ink-2);
+  color: var(--ink);
 }
-
+.tabs :deep(.el-input__wrapper) {
+  padding: 7px 15px;
+}
 .tabs :deep(.el-divider) {
-  margin: 4px 0 18px;
+  margin: 28px 0 20px;
 }
-
+.tabs :deep(.el-checkbox) {
+  margin-right: 18px;
+}
 .hint {
-  margin-top: 8px;
-  font-size: var(--t-xs);
+  color: var(--muted);
   line-height: 1.7;
-  color: var(--ink-3);
+  font-size: 12px;
 }
-
 .submit {
   width: 100%;
-  height: 40px;
-  margin-top: 6px;
-  font-size: var(--t-base);
+  height: 46px;
+  font-size: 15px;
+  margin: 10px 0;
 }
-
-.foot {
-  grid-area: foot;
-  margin: 0 32px;
-  padding: 14px 0 22px;
-  border-top: 1px solid var(--rule-soft);
-  font-size: var(--t-xs);
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-
-@media (max-width: 720px) {
+@media (max-width: 800px) {
   .login-page {
-    padding: 24px 16px;
+    display: block;
   }
-
-  .card {
-    /* minmax(0, 1fr)：否则轨道会被内容的最小宽度撑开，卡片溢出视口 */
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    grid-template-areas:
-      'head'
-      'tabs'
-      'foot';
+  .cover {
+    padding: 26px 8%;
+    height: clamp(140px, 26vh, 220px);
   }
-
-  .head,
-  .tabs,
-  .foot {
-    min-width: 0;
+  .brand {
+    font-size: 17px;
   }
-
-  .head {
-    padding: 22px 24px;
+  .city {
+    width: 84%;
+    max-height: 90%;
+    bottom: -14%;
+    right: -6%;
   }
-
-  .tabs {
-    padding: 24px 24px 8px;
+  .intro {
+    display: none;
   }
-
-  .foot {
-    margin: 0 24px;
+  main {
+    padding: 34px 8%;
+  }
+  h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
   }
 }
 </style>

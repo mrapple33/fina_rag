@@ -19,7 +19,7 @@
 | 重排 | dashscope `TextReRank` |
 | 对象存储 | MinIO（云端） |
 | 会话与聊天记录 | MongoDB（云端） |
-| 用户与权限 | PostgreSQL（云端） |
+| 用户、权限与导入历史 | PostgreSQL |
 
 基础设施全部部署在云服务器，**本仓库不写 docker-compose**，只配连接串。
 
@@ -85,7 +85,7 @@ save_file → convert_mineru → process_media → classify_domain
 - 表格：LLM 生成表格摘要参与向量化，**原表 Markdown 与摘要同 chunk、不拆散**
 - 领域判定：只允许 `banking` / `securities` / `insurance`；不符则走 `cleanup` 删除本流程所有文件，任务标记失败
   - 注意：**不在节点里抛 Python 异常**。异常会让 langgraph 中断流程，cleanup 没机会执行、文件残留。改为把 domain 置为 `other`，由条件边路由到 cleanup
-- 切块：递归切分，`CHUNK_MIN_SIZE` / `CHUNK_MAX_SIZE` 可配
+- 切块先按标题和条文分段，同父级相邻短节合并，超长小节内部按段落和句子细分。详见 [导入流程](.CLAUDE/03-导入流程.md)。
 - 入库：BGE-M3 混合向量 → Milvus，检查集合并自动建表，按 `doc_id` 写完新批次再清旧批次
 
 ## 检索流程
@@ -148,7 +148,7 @@ event: error     data: {"message", ...}
 
 1. MCP web 检索的 server URL 与工具名待确认（`.env` 已留通用配置）
 2. 「用户权限管理」入口未实现 —— 目前想给用户开导入权限只能改内存/数据库
-3. 导入任务状态仍在进程内存，单进程、无 TTL，接入真实部署前需评估共享存储
+3. 已配置 PostgreSQL 时导入历史持久化。实时事件订阅和任务队列仍要求一个后端进程，不支持重启续跑
 
 ## 文档索引
 

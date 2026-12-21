@@ -12,15 +12,16 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from api.core.config import settings
 from api.core.logging import get_logger
 from api.core.permissions import Permission
-from api.core.security import require
-from api.services.task_registry import Task, enqueue, registry
+from api.core.security import CurrentUserDep, require
+from api.services.ingest_history import Task
+from api.services.task_registry import enqueue, registry
 
 logger = get_logger(__name__)
 
@@ -59,7 +60,7 @@ def _to_info(task: Task) -> TaskInfo:
 
 
 @router.post("/upload", response_model=UploadResponse, status_code=status.HTTP_202_ACCEPTED)
-async def upload(file: Annotated[UploadFile, File()]) -> UploadResponse:
+async def upload(file: Annotated[UploadFile, File()], user: CurrentUserDep) -> UploadResponse:
     file_name = Path((file.filename or "").replace("\\", "/")).name
     if not file_name or ":" in file_name or "\x00" in file_name or ntpath.isreserved(file_name):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件名为空或非法")
@@ -86,7 +87,7 @@ async def upload(file: Annotated[UploadFile, File()]) -> UploadResponse:
                 tmp.write(chunk)
             if not size:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, "文件内容为空")
-        task = registry.create(file_name)
+        task = await asyncio.to_thread(registry.create, file_name, user.user_id)
         enqueue(
             task,
             {
@@ -105,21 +106,25 @@ async def upload(file: Annotated[UploadFile, File()]) -> UploadResponse:
 
 
 @router.get("/tasks", response_model=list[TaskInfo])
-def list_tasks() -> list[TaskInfo]:
-    return [_to_info(t) for t in registry.list()]
+def list_tasks(
+    user: CurrentUserDep,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[TaskInfo]:
+    return [_to_info(t) for t in registry.list(user.user_id, limit, offset)]
 
 
 @router.get("/tasks/{task_id}", response_model=TaskInfo)
-def get_task(task_id: str) -> TaskInfo:
-    task = registry.get(task_id)
+def get_task(task_id: str, user: CurrentUserDep) -> TaskInfo:
+    task = registry.get(task_id, user.user_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "任务不存在")
     return _to_info(task)
 
 
 @router.get("/tasks/{task_id}/events")
-async def task_events(task_id: str) -> EventSourceResponse:
-    task = registry.get(task_id)
+async def task_events(task_id: str, user: CurrentUserDep) -> EventSourceResponse:
+    task = await asyncio.to_thread(registry.get, task_id, user.user_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "任务不存在")
 

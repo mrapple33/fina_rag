@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -46,6 +47,14 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(ingest.router)
 app.include_router(chat.router)
+
+
+@app.exception_handler(psycopg.Error)
+async def postgres_unavailable(_: Request, exc: psycopg.Error) -> JSONResponse:
+    logger.error("PostgreSQL 不可用 (%s)", type(exc).__name__)
+    return JSONResponse(
+        status_code=503, content={"detail": "PostgreSQL 不可用，请检查连接和建表配置"}
+    )
 
 
 @app.exception_handler(PyMongoError)
