@@ -1,5 +1,18 @@
 # 导入与检索节点验证
 
+## 知识库优先与回答排版
+
+以下用例分别构造输入，不连接外部服务。三个单节点命令使用默认优先策略并输出 JSON 到 `results/`。
+
+~~~powershell
+./.venv/Scripts/python.exe -X utf8 -m pytest -q node_checks/test_local_priority.py
+./.venv/Scripts/python.exe -X utf8 -m node_checks local_priority
+./.venv/Scripts/python.exe -X utf8 -m node_checks build_prompt
+./.venv/Scripts/python.exe -X utf8 -m node_checks generate_priority
+~~~
+
+下方浏览器检查同时覆盖 Markdown 流式渲染、历史表格、引用标签、加权详情和纯文本输入。
+
 ## 导入记录及页面
 
 从项目根运行 `./.venv/Scripts/python.exe -X utf8 -m pytest -q node_checks/test_ingest_history.py`。接口测试使用内存和虚拟账号。数据库测试需要已建表的 `POSTGRES_DSN` 和临时表权限，在独立事务里创建同名临时表，验证成功、重启中断、断线补写和回放后回滚。没有配置 DSN 时跳过该项。

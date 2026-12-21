@@ -13,6 +13,7 @@ export interface Citation {
   source: 'local' | 'web'
   url: string | null
   score: number
+  primary?: boolean
   chunk_index?: number | null
   domain?: string | null
 }
@@ -25,7 +26,13 @@ export interface RetrievalTrace {
   recall?: { hybrid: number; hyde: number; web: number }
   errors?: Record<string, string>
   fused?: { chunk_id: string; score: number }[]
-  reranked?: { chunk_id: string | null; title: string; score: number }[]
+  reranked?: {
+    chunk_id: string | null
+    title: string
+    source?: 'local' | 'web'
+    score: number
+    ranking_score?: number | null
+  }[]
   kept?: number
 }
 

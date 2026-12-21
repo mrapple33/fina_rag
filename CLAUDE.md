@@ -107,7 +107,7 @@ load_session → classify_intent
 - **RRF 只融两路向量检索**（混合向量 + HyDE），`score = Σ weight/(k+rank)`
   MCP web 检索**不进 RRF** —— 它没有相关性分数，且本地知识库权威性更高；它的结果原顺序追加到候选集尾部，照样进 rerank
 - rerank 后做**断崖检测**：绝对下限 `RERANK_MIN_SCORE`、相邻绝对分差 `RERANK_ABS_GAP`、相邻相对分差 `RERANK_REL_GAP`，命中其一即截断
-- 生成时最多用 `RERANK_TOP_N` 篇，断崖后保底 `RERANK_MIN_DOCS` 篇
+- 按原分做断崖检测和 `RERANK_MIN_DOCS` 保底，再对达标的 Milvus 片段加分并取 `RERANK_TOP_N`。主要依据获得更大的上下文预算，生成时按引用编号优先使用。参数见 `RERANK_LOCAL_*`
 - **完全没有文档时走 `not_found`**，直接回复未找到，**不调生成 LLM** —— 金融场景编造答案的危害远大于说没找到
 
 ## SSE 事件协议（导入与检索共用）

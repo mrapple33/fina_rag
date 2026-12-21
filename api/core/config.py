@@ -262,6 +262,10 @@ class RerankSettings(_Base):
     abs_gap: float = Field(0.5, ge=0)
     # 相邻两篇的相对分差达到此值即视为断崖
     rel_gap: float = Field(0.25, ge=0)
+    # 仅对达到该重排原始分的 Milvus 片段加权，bonus 为 0 时关闭。
+    local_min_score: float = Field(0.8, ge=0, le=1)
+    local_bonus: float = Field(0.08, ge=0, le=1)
+    local_context_weight: float = Field(2.0, ge=1, le=10)
 
     @model_validator(mode="after")
     def check_limits(self):

@@ -129,10 +129,25 @@ def rerank(query: str, docs: list[dict]) -> list[dict]:
     return sorted(ranked.values(), key=lambda d: d["score"], reverse=True)
 
 
+def is_primary(doc: dict) -> bool:
+    cfg = settings.rerank
+    return (
+        doc["source"] == "local"
+        and cfg.local_bonus > 0
+        and doc["score"] >= max(cfg.local_min_score, cfg.min_score)
+    )
+
+
+def ranking_score(doc: dict) -> float:
+    """只用于挑选上下文，保留模型给出的原始相关度。"""
+    return doc["score"] + (settings.rerank.local_bonus if is_primary(doc) else 0)
+
+
 def filter_docs(ranked: list[dict]) -> list[dict]:
     cfg = settings.rerank
     keep = 0
-    for i, doc in enumerate(ranked[: cfg.top_n]):
+    # 先按原始分判定断崖。此处提前取 Top N 会漏掉分差很小的本地候选。
+    for i, doc in enumerate(ranked):
         score = doc["score"]
         if score < cfg.min_score:
             break
@@ -142,4 +157,5 @@ def filter_docs(ranked: list[dict]) -> list[dict]:
             if gap >= cfg.abs_gap or gap / (abs(prev) + 1e-6) >= cfg.rel_gap:
                 break
         keep += 1
-    return ranked[: max(cfg.min_docs, keep)]
+    eligible = ranked[: max(cfg.min_docs, keep)]
+    return sorted(eligible, key=ranking_score, reverse=True)[: cfg.top_n]

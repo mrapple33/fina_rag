@@ -71,8 +71,33 @@ async function verify(browser, width, height) {
           {
             id: '2',
             role: 'assistant',
-            content: '以下是模拟回答。',
-            citations: [{ title: files[1], source: 'local', score: 0.956, chunk_index: 8 }],
+            content: [
+              '## 免责条款对照',
+              '这份示例合同列出 **两类情形**，具体以签署的合同为准。[1]',
+              '',
+              '| 情形 | 适用条款 | 核对材料 |',
+              '| --- | --- | --- |',
+              '| 赛事活动 | 第八条 | 赛事类型与时间 |',
+              '| 特殊职业 | 第九条 | 职业类别清单 |',
+              '',
+              '> 先核对保单版本，再查看附加约定。',
+            ].join('\n'),
+            citations: [
+              { title: files[1], source: 'local', score: 0.956, chunk_index: 8, primary: true },
+            ],
+            trace: {
+              branch: 'generate',
+              kept: 1,
+              recall: { hybrid: 1, hyde: 1, web: 1 },
+              web_enabled: true,
+              domains: ['insurance'],
+              rewritten_query: '保险合同的免责条款有哪些？',
+              fused: [{ chunk_id: '1', score: 0.03 }],
+              reranked: [
+                { title: files[1], source: 'local', score: 0.956, ranking_score: 1.036 },
+                { title: '网络示例', source: 'web', score: 0.97, ranking_score: null },
+              ],
+            },
           },
         ],
       }
@@ -86,9 +111,10 @@ async function verify(browser, width, height) {
   async function shot(name) {
     await page.waitForTimeout(140)
     const overflow = await page.evaluate(() =>
-      [document.documentElement, ...document.querySelectorAll('main, .panel, .history')].some(
-        (s) => s.scrollWidth > s.clientWidth + 1,
-      ),
+      [
+        document.documentElement,
+        ...document.querySelectorAll('main, .panel, .history, .messages'),
+      ].some((s) => s.scrollWidth > s.clientWidth + 1),
     )
     assert.ok(!overflow, name + ' 横向溢出')
     await page.screenshot({ path: 'node_checks/results/' + name + '-' + width + '.png' })
@@ -104,9 +130,57 @@ async function verify(browser, width, height) {
   await shot('chat')
   await page.locator('.examples button').first().click()
   assert.ok(await page.locator('textarea').inputValue())
+  // 分两次释放 SSE 数据，检查流未结束时就能看到排版，以及关闭前最后一帧。
+  await page.evaluate(() => {
+    const original = window.fetch
+    window.fetch = (url, init) => {
+      if (!String(url).endsWith('/api/chat/stream')) return original(url, init)
+      const body = new ReadableStream({
+        start(controller) {
+          function send(event, data) {
+            const frame = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'
+            controller.enqueue(new TextEncoder().encode(frame))
+          }
+          send('token', { text: '### 流式回答\n\n**起存' })
+          send('token', { text: '金额** [1]\n\n- 测试条目\n' })
+          window.finishAnswer = () => {
+            send('token', { text: '\n```txt\n模拟代码\n```\n\n[示例](https://example.org)\n\n' })
+            send('token', {
+              text: '<b>原文</b> ![图](https://example.org/1.png) [非网页](file:///demo)\n\n`尾段`',
+            })
+            send('done', { session_id: '0' })
+            controller.close()
+          }
+        },
+      })
+      return Promise.resolve(
+        new Response(body, { headers: { 'content-type': 'text/event-stream' } }),
+      )
+    }
+  })
+  await page.locator('textarea').fill('**原始问题**')
+  await button('发送').click()
+  await page.locator('.answer.streaming strong').waitFor()
+  assert.equal(await page.locator('.user .bubble').textContent(), '**原始问题**')
+  assert.equal(await page.locator('.answer li').textContent(), '测试条目')
+  await page.evaluate(() => window.finishAnswer())
+  await page.locator('.answer:not(.streaming) pre code').waitFor()
+  assert.equal(await page.locator('.answer code').last().textContent(), '尾段')
+  assert.equal(await page.locator('.answer img, .answer b').count(), 0)
+  assert.match(await page.locator('.answer').textContent(), /<b>原文<\/b>/)
+  assert.equal(await page.locator('.answer a').count(), 1)
+  assert.equal(await page.locator('.answer a').getAttribute('rel'), 'noopener noreferrer')
   if (width < 800) await button('历史会话').click()
   await page.locator('.session-name').nth(1).click()
   await page.locator('.citation').waitFor()
+  assert.equal(await page.locator('.answer tbody tr').count(), 2)
+  assert.equal(await page.locator('.answer h2').textContent(), '免责条款对照')
+  assert.equal(await page.locator('.answer blockquote').count(), 1)
+  assert.match(await page.locator('.citation').textContent(), /主要依据/)
+  await shot('answer')
+  await page.locator('.trace summary').click()
+  assert.match(await page.locator('.boost').textContent(), /1.0360/)
+  assert.match(await page.locator('.trace li').last().textContent(), /已过滤/)
   await page.getByRole('link', { name: '文档导入' }).click()
   await button('查看流程').waitFor()
   assert.equal(replays, 0)

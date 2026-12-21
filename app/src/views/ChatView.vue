@@ -12,6 +12,7 @@ import {
   Close,
 } from '@element-plus/icons-vue'
 import SkylineArt from '@/components/SkylineArt.vue'
+import AnswerMarkdown from '@/components/AnswerMarkdown.vue'
 import NodeFlow from '@/components/NodeFlow.vue'
 import type { FlowNode } from '@/types/flow'
 import {
@@ -31,6 +32,7 @@ interface ChatMessage {
   citations: Citation[]
   trace?: RetrievalTrace | null
   streaming: boolean
+  error?: boolean
 }
 
 const historyOpen = ref(false)
@@ -174,6 +176,17 @@ async function send(): Promise<void> {
   messages.value.push(assistant)
   scrollToBottom()
 
+  // 同一帧内收到的多个 token 只解析一次 Markdown。
+  let pending = ''
+  let frame: number | undefined
+  function flush() {
+    frame = undefined
+    if (!pending || assistant.error) return
+    assistant.content += pending
+    pending = ''
+    scrollToBottom()
+  }
+
   try {
     const response = await chatApi.stream(currentSessionId.value, query)
     let finished = false
@@ -181,12 +194,13 @@ async function send(): Promise<void> {
       if (message.event === 'node') {
         upsertNode(parseData<NodeEvent>(message))
       } else if (message.event === 'token') {
-        assistant.content += parseData<{ text: string }>(message).text
-        scrollToBottom()
+        pending += parseData<{ text: string }>(message).text
+        frame ??= requestAnimationFrame(flush)
       } else if (message.event === 'citation') {
         assistant.citations = parseData<{ citations: Citation[] }>(message).citations
       } else if (message.event === 'error') {
         finished = true
+        assistant.error = true
         assistant.citations = []
         assistant.content = parseData<{ message: string }>(message).message
       } else if (message.event === 'done') {
@@ -198,9 +212,12 @@ async function send(): Promise<void> {
     }
     if (!finished) throw new Error('响应中断，请刷新会话确认结果')
   } catch (error) {
+    assistant.error = true
     assistant.citations = []
     assistant.content = error instanceof Error ? error.message : '请求失败'
   } finally {
+    if (frame !== undefined) cancelAnimationFrame(frame)
+    flush()
     assistant.streaming = false
     streaming.value = false
     scrollToBottom()
@@ -294,23 +311,37 @@ onMounted(async () => {
       <div v-else ref="scroller" class="messages">
         <div v-for="message in messages" :key="message.id" class="message" :class="message.role">
           <div class="bubble">
-            {{ message.content || (message.streaming ? '思考中…' : '') }}
-            <span v-if="message.streaming" class="cursor">▍</span>
+            <AnswerMarkdown
+              v-if="message.role === 'assistant' && message.content && !message.error"
+              :content="message.content"
+              :streaming="message.streaming"
+            />
+            <template v-else>{{
+              message.content || (message.streaming ? '思考中…' : '')
+            }}</template>
           </div>
 
           <div v-if="message.citations.length" class="citations">
             <div class="citations-title">参考来源</div>
             <div v-for="(cite, index) in message.citations" :key="index" class="citation">
               <span class="cite-index">[{{ index + 1 }}]</span>
-              <a v-if="cite.url" :href="cite.url" target="_blank" rel="noreferrer">
+              <a
+                v-if="cite.url && /^https?:\/\//i.test(cite.url)"
+                :href="cite.url"
+                target="_blank"
+                rel="noreferrer"
+              >
                 {{ cite.title }}
               </a>
               <span v-else>{{ cite.title }}</span>
               <span v-if="cite.chunk_index != null">块 {{ cite.chunk_index + 1 }}</span>
-              <el-tag size="small" :type="cite.source === 'web' ? 'warning' : 'info'">
-                {{ cite.source === 'web' ? '网络' : '知识库' }}
+              <el-tag
+                size="small"
+                :type="cite.primary ? 'success' : cite.source === 'web' ? 'warning' : 'info'"
+              >
+                {{ cite.primary ? '知识库 · 主要依据' : cite.source === 'web' ? '网络' : '知识库' }}
               </el-tag>
-              <span class="cite-score">{{ cite.score.toFixed(3) }}</span>
+              <span class="cite-score" title="模型重排原始分">{{ cite.score.toFixed(3) }}</span>
             </div>
           </div>
 
@@ -333,7 +364,15 @@ onMounted(async () => {
             </p>
             <ol v-if="message.trace.reranked?.length">
               <li v-for="(doc, i) in message.trace.reranked" :key="i">
-                {{ doc.score.toFixed(4) }}　{{ doc.title }}
+                <span v-if="doc.source">{{ doc.source === 'local' ? '知识库' : '网络' }} · </span>
+                原分 {{ doc.score.toFixed(4) }}
+                <span
+                  v-if="doc.ranking_score != null && doc.ranking_score !== doc.score"
+                  class="boost"
+                >
+                  → 加权 {{ doc.ranking_score.toFixed(4) }}
+                </span>
+                　{{ doc.title }}
                 <span v-if="i >= (message.trace.kept ?? 0)">（已过滤）</span>
               </li>
             </ol>
@@ -522,7 +561,7 @@ onMounted(async () => {
   color: var(--teal);
   margin-bottom: 7px;
 }
-.cursor {
+.boost {
   color: var(--teal);
 }
 .citations {

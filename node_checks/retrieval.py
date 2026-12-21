@@ -208,6 +208,18 @@ def cliff_low():
     assert out["filtered_docs"] == [WEB][: cfg.rerank.min_docs]
 
 
+@case("离线模拟原分接近的网页与知识库，检查加权后的名额与顺序")
+def local_priority():
+    docs = [
+        dict(WEB, title="云帆定存介绍", content="存期以合同为准。", score=0.97),
+        dict(WEB, title="云帆定存问答", content="请查看产品说明。", score=0.95),
+        dict(A, score=0.92),
+    ]
+    with patch.object(cfg.rerank, "top_n", 2):
+        out = call(nodes.cliff_filter, {"reranked_docs": docs})
+    assert out["filtered_docs"] == [docs[2], docs[0]]
+
+
 @case("模拟本地与网络引用")
 def build_prompt():
     out = call(nodes.build_prompt, {"filtered_docs": [A, WEB]})
@@ -215,6 +227,21 @@ def build_prompt():
     assert len(out["context"]) <= cfg.retrieve.context_max_chars
     assert out["citations"][0]["chunk_id"] == "101"
     assert out["citations"][1]["url"] == WEB["url"]
+
+
+@case("离线模拟生成，记录主要依据的引用编号")
+def generate_priority():
+    state = {
+        **SEARCH,
+        "history": [],
+        "query": Q,
+        "context": "[1] 云帆定存\n" + A["content"] + "\n\n[2] 示例天气\n" + WEB["content"],
+        "citations": [dict(CITE, primary=True), {"source": "web", "primary": False}],
+    }
+    with patch.object(nodes.chat_models, "stream", return_value=iter(["模拟回答", " [1]"])) as stub:
+        call(nodes.generate, state)
+    report["system"] = stub.call_args.args[1]
+    assert "知识库资料 [1] 是主要依据" in report["system"]
 
 
 @case("真实流式 LLM，模拟资料")
