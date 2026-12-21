@@ -1,6 +1,6 @@
 # 金融知识库评估
 
-[本轮 HTML 报告](../reports/ragas-20261221-2118/report.html) 可在本地浏览器直接打开。报告包含 30 道题的原始回答、实际上下文、黄金答案、裁判标注和五项指标。所有统计按问题等权平均。
+[在线阅读本轮评估报告](../reports/ragas-20261221-2118/report.md)，查看 30 道题的原始回答、实际上下文、黄金答案、裁判标注和五项指标。所有统计按问题等权平均。如需筛选或排序，请下载 [HTML 版](../reports/ragas-20261221-2118/report.html) 后用浏览器打开。
 
 ## 题集
 
@@ -46,7 +46,7 @@ $run = "benchmarks/reports/ragas-$(Get-Date -Format yyyyMMdd-HHmmss)"
 & $py -X utf8 -m benchmarks.ragas_eval.report $run
 ```
 
-向量文件已存在时可以跳过第二次 prepare，将直接复用本轮向量。仅重建 HTML 时执行最后一条即可。评分和报告不调用在线模型。结果目录含原文，外发前应检查数据范围。
+向量文件已存在时可以跳过第二次 prepare，将直接复用本轮向量。仅重建 Markdown 和 HTML 报告时执行最后一条即可。评分和报告不调用在线模型。结果目录含原文，外发前应检查数据范围。
 
 ## 裁判与指标
 
@@ -66,4 +66,4 @@ $run = "benchmarks/reports/ragas-$(Get-Date -Format yyyyMMdd-HHmmss)"
 - `samples.jsonl` 保存四要素及改写问题、引用、领域、分支错误和耗时。context 为有序字符串数组。
 - `judgments.jsonl` 中，context_useful 按原始顺序逐段标 0/1。reference 列出黄金事实，每项 matched 表示原答是否覆盖，support 给出从 1 开始的代表性支持片段编号，空数组表示缺少支持。additional 列出原答新增的独立事实及其支持片段。reverse_questions 给出三个反向问题。noncommittal 表示整段回避回答。note 记录简短评语。
 - `vectors.json` 为本地可重建的稠密向量缓存，已忽略。
-- `scores.jsonl` 保存按 id 关联的五个原始指标，`report.html` 可离线筛选和查看证据。
+- `scores.jsonl` 保存按 id 关联的五个原始指标，`report.md` 供 GitHub 在线阅读，`report.html` 可离线筛选和查看证据。
