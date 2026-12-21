@@ -1,4 +1,4 @@
-"""生成 GitHub Markdown 和独立 HTML 评估报告。模型输出和文档一律按纯文本展示。"""
+"""生成独立 HTML 评估报告。模型输出和文档一律按纯文本展示。"""
 
 import argparse
 import json
@@ -17,34 +17,25 @@ METRICS = {
 }
 
 
-def averages(rows, groups):
-    for group in groups:
-        items = [score for s, _, score in rows if group in (s["domain"], s["type"], "全部")]
-        yield group, len(items), [f"{mean(score[k] for score in items):.4f}" for k in METRICS]
-
-
 def table(rows, groups):
     heading = "".join(
         f"<th>{label}<small>{'Answer Correctness' if k == 'answer_correctness' else k}</small></th>"
         for k, label in METRICS.items()
     )
     lines = []
-    for group, count, values in averages(rows, groups):
-        cells = "".join(f"<td>{value}</td>" for value in values)
-        lines.append(f"<tr><td>{escape(group)}</td><td>{count}</td>{cells}</tr>")
+    for group in groups:
+        items = [score for s, _, score in rows if group in (s["domain"], s["type"], "全部")]
+        cells = "".join(f"<td>{mean(score[k] for score in items):.4f}</td>" for k in METRICS)
+        lines.append(f"<tr><td>{escape(group)}</td><td>{len(items)}</td>{cells}</tr>")
     return (
         f'<div class="scroll"><table><thead><tr><th>分组</th><th>题数</th>{heading}</tr></thead>'
         f"<tbody>{''.join(lines)}</tbody></table></div>"
     )
 
 
-def evidence(s, j, *, markdown=False):
-    def block(text):
-        # GitHub 的 Markdown 解析器会在空行处结束 HTML 块。
-        if markdown:
-            return "<p>" + escape(text).replace("\n", "<br>") + "</p>"
-        return f"<pre>{escape(text)}</pre>"
-
+def item(s, j, score):
+    code = escape(s["id"])
+    vals = "".join(f"<div><small>{v}</small>{score[k]:.4f}</div>" for k, v in METRICS.items())
     blocks = []
     for i, (text, cite, used) in enumerate(
         zip(s["context"], s["citations"], j["context_useful"], strict=True), 1
@@ -52,7 +43,8 @@ def evidence(s, j, *, markdown=False):
         source = "知识库" if cite["source"] == "local" else "网页"
         tag = "相关" if used else "未直接支持参考答案"
         blocks.append(
-            f"<h4>#{i} · {source} · {tag} · 原始重排分 {cite['score']:.4f}</h4>{block(text)}"
+            f"<h4>#{i} · {source} · {tag} · 原始重排分 {cite['score']:.4f}</h4>"
+            f"<pre>{escape(text)}</pre>"
         )
     notes = []
     for claim in j["reference"] + j["additional"]:
@@ -64,21 +56,6 @@ def evidence(s, j, *, markdown=False):
         evidence = " ".join(f"[{n}]" for n in claim["support"]) or "无充分支持"
         notes.append(f"<li>{label} · {escape(claim['claim'])} <b>{evidence}</b></li>")
     reversals = "".join(f"<li>{escape(q)}</li>" for q in j["reverse_questions"])
-    return f"""<details><summary>标准答案 ground_truth　/　模型原答 answer</summary>
-        <h4>ground_truth</h4>{block(s["ground_truth"])}
-        <h4>answer</h4>{block(s["answer"])}
-      </details>
-      <details><summary>实际生成上下文 context　·　{len(blocks)} 段</summary>
-        {"".join(blocks)}</details>
-      <details><summary>逐项判定与反向问题</summary>
-        <h4>事实匹配与支持片段编号</h4><ul>{"".join(notes)}</ul>
-        <h4>从回答反推的三个问题</h4><ol>{reversals}</ol>
-      </details>"""
-
-
-def item(s, j, score):
-    code = escape(s["id"])
-    vals = "".join(f"<div><small>{v}</small>{score[k]:.4f}</div>" for k, v in METRICS.items())
     missed = any(not c["matched"] for c in j["reference"])
     return f"""
     <article id="{code}" data-domain="{escape(s["domain"])}" data-miss="{int(missed)}"
@@ -87,44 +64,17 @@ def item(s, j, score):
       <h3>{escape(s["question"])}</h3>
       <div class="vals">{vals}</div>
       <p class="note">{escape(j["note"])}</p>
-      {evidence(s, j)}
+      <details><summary>标准答案 ground_truth　/　模型原答 answer</summary>
+        <h4>ground_truth</h4><pre>{escape(s["ground_truth"])}</pre>
+        <h4>answer</h4><pre>{escape(s["answer"])}</pre>
+      </details>
+      <details><summary>实际生成上下文 context　·　{len(blocks)} 段</summary>
+        {"".join(blocks)}</details>
+      <details><summary>逐项判定与反向问题</summary>
+        <h4>事实匹配与支持片段编号</h4><ul>{"".join(notes)}</ul>
+        <h4>从回答反推的三个问题</h4><ol>{reversals}</ol>
+      </details>
     </article>"""
-
-
-def markdown_report(meta, rows, groups):
-    cfg = meta["config"]
-    labels = " | ".join(METRICS.values())
-    separator = "| --- | --- |" + " ---: |" * len(METRICS)
-    lines = [
-        f"# 金融知识库评估 · {meta['started'][:10]}",
-        "",
-        f"共 {len(rows)} 题，按题等权平均。生成模型 `{cfg['llm']}`，"
-        f"重排模型 `{cfg['rerank']['model']}`。本轮由出题的 Codex 助手裁判，未做盲评。",
-        "",
-        "[评估方法与指标说明](../../ragas_eval/README.md) · [运行配置](run.json) · "
-        "[HTML 版（下载后可筛选和排序）](report.html)",
-        "",
-        "## 总体、领域与题型均分",
-        "",
-        f"| 分组 | 题数 | {labels} |",
-        separator,
-    ]
-    for group, count, values in averages(rows, groups):
-        lines.append(f"| {group} | {count} | {' | '.join(values)} |")
-    lines.append("\n## 逐题得分\n\n点击题号查看问题、回答、检索原文和判定依据。\n")
-    lines.extend([f"| 题号 | 题型 | {labels} |", separator])
-    for s, _, score in rows:
-        code = s["id"]
-        values = " | ".join(f"{score[k]:.4f}" for k in METRICS)
-        lines.append(f"| [{code}](#{code.lower()}) | {s['type']} | {values} |")
-    for s, j, _ in rows:
-        lines.append(
-            f"\n### {s['id']}\n\n"
-            f"<p><strong>{s['domain']} · {s['type']}</strong>　{escape(s['question'])}</p>\n"
-            f"<p>裁判评语：{escape(j['note'])}</p>\n\n"
-            f"{evidence(s, j, markdown=True)}\n\n[返回逐题得分](#逐题得分)"
-        )
-    return "\n".join(lines) + "\n"
 
 
 def render(run):
@@ -202,8 +152,6 @@ def render(run):
     template = Path(__file__).with_name("template.html").read_text(encoding="utf-8")
     page = summary + "<main>" + "".join(item(*row) for row in rows) + "</main>"
     (run / "report.html").write_text(template.replace("<!-- report -->", page), encoding="utf-8")
-    markdown = markdown_report(meta, rows, ["全部", *domains, *kinds])
-    (run / "report.md").write_text(markdown, encoding="utf-8")
 
 
 if __name__ == "__main__":

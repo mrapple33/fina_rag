@@ -17,7 +17,7 @@
 
 | 报告（2026-12-21） | 测试范围 | 原始数据 |
 |---|---|---|
-| [知识库问答评估（RAGAS）](benchmarks/reports/ragas-20261221-2118/report.md) | 银行、证券、保险各 10 题，含五项指标和逐题证据 | [运行配置](benchmarks/reports/ragas-20261221-2118/run.json) · [问答样本](benchmarks/reports/ragas-20261221-2118/samples.jsonl) · [裁判记录](benchmarks/reports/ragas-20261221-2118/judgments.jsonl) · [逐题得分](benchmarks/reports/ragas-20261221-2118/scores.jsonl) |
+| [知识库问答评估（RAGAS）](https://mrapple33.github.io/fina_rag/benchmarks/reports/ragas-20261221-2118/report.html) | 银行、证券、保险各 10 题，含五项指标和逐题证据 | [运行配置](benchmarks/reports/ragas-20261221-2118/run.json) · [问答样本](benchmarks/reports/ragas-20261221-2118/samples.jsonl) · [裁判记录](benchmarks/reports/ragas-20261221-2118/judgments.jsonl) · [逐题得分](benchmarks/reports/ragas-20261221-2118/scores.jsonl) |
 | [接口压测报告](benchmarks/reports/loadtest-20261221-204619.md) | 并发 1、2、4 三档，共 582 次请求，含成功率、吞吐量和延迟分布 | [压测数据](benchmarks/reports/loadtest-20261221-204619.json) |
 
 ## 快速开始
