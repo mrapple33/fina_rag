@@ -87,11 +87,17 @@ def tracked(node_name: str) -> Callable[..., Any]:
             except Exception as exc:
                 elapsed = time.perf_counter() - started
                 logger.exception("[%s] 失败 | 耗时 %.2fs | %s", node_name, elapsed, exc)
-                emit(node_event(node_name, label, "failed", error=str(exc)))
+                message = str(exc) if isinstance(exc, ValueError) else f"{label}失败"
+                emit(node_event(node_name, label, "failed", error=message))
                 raise
             elapsed = time.perf_counter() - started
             logger.info("[%s] 完成 | 耗时 %.2fs", node_name, elapsed)
-            emit(node_event(node_name, label, "done", elapsed=round(elapsed, 3)))
+            channel = {"hybrid_search": "hybrid", "hyde_search": "hyde", "mcp_web_search": "web"}
+            reason = result.get(f"{channel[node_name]}_error") if node_name in channel else None
+            if reason:
+                emit(node_event(node_name, label, "failed", error=f"已跳过本路（{reason}）"))
+            else:
+                emit(node_event(node_name, label, "done", elapsed=round(elapsed, 3)))
             return result
 
         return wrapper

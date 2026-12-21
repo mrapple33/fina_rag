@@ -159,9 +159,9 @@ def milvus(monkeypatch):
     monkeypatch.setattr(settings.milvus, "uri", "http://test.invalid")
     monkeypatch.setattr(settings.milvus, "dense_dim", 2)
     monkeypatch.setattr(settings.bge_m3, "batch_size", 1)
-    model = Mock()
-    model.encode.return_value = {"dense_vecs": [[0.4, 0.5]], "lexical_weights": [{"8": 0.3}]}
-    monkeypatch.setattr(vector_store, "_model", lambda *args: model)
+    monkeypatch.setattr(
+        vector_store, "encode", lambda texts: [([0.4, 0.5], {8: 0.3}) for _ in texts]
+    )
     monkeypatch.setattr(MilvusClient, "__new__", staticmethod(lambda *args, **kwargs: client))
     return client
 

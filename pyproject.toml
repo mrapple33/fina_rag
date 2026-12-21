@@ -20,24 +20,19 @@ dependencies = [
 
     # 存储
     "pymilvus>=3.0",
-    "pymilvus-model>=0.3",
     "pymongo>=4.20",
     "psycopg[binary]",
     "sqlalchemy>=2.1",
     "alembic",
     "minio",
 
-    # 进程内 BGE-M3 混合向量（pymilvus[model] 不会拉这些，必须显式声明）
-    "torch>=2.16",
-    "FlagEmbedding>=1.4",
-    "peft",
-    "datasets",
-
     # 重排（dashscope）
     "dashscope",
 
     # 工具
     "httpx",
+    "httpx-sse>=0.4",
+    "mcp>=1.26,<2",
     "markdown-it-py>=4",
     "argon2-cffi",
 ]

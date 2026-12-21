@@ -2,10 +2,18 @@
 
 金融领域 RAG 知识库检索系统。前后端分离：前端入口 `app/`，后端入口 `api/`。
 
-> **导入流程已实现，检索仍使用占位数据**。导入结果以任务的实际入库条数为准。
-> 先阅读 [导入配置与验收](.CLAUDE/10-导入实施.md)，了解依赖、集合结构和失败处理。
+> 导入和检索已接入实际模型与存储，检索待联调。请先阅读 [检索配置与手测](.CLAUDE/11-检索配置与手测.md)。
+> [导入配置与验收](.CLAUDE/10-导入实施.md) 说明了导入依赖、集合结构和失败处理。
 
 ## 启动
+
+先在项目根目录单独启动 [BGE-M3 向量服务](embedding_service.py)，保持该终端运行。本机已有 Conda 环境，可在 PowerShell 执行以下命令。
+
+```powershell
+conda run --no-capture-output -p D:\DevEnv\python_lib\py311 python -X utf8 embedding_service.py
+```
+
+预热后访问 [健康检查](http://127.0.0.1:8765/health)，确认 `status=ready`、`device=xpu:0`。如果服务已在运行，无需重复启动。另开终端启动后端和前端。
 
 ```bash
 # 后端（uv 项目在仓库根目录，api 是包目录）
@@ -26,8 +34,20 @@ cd app && npm install && npm run dev
 ## 配置
 
 后端配置在仓库根 `.env`（样例见 `.env.example`），前端配置在 `app/.env`。
-未填 `.env` 可以启动。纯文本 Markdown 导入至少需要 LLM、BGE-M3 本地模型与 Milvus。
+向量服务和后端共用根目录 `.env`。将 `BGE_M3_MODEL_PATH` 指向本地模型，Intel 显卡使用
+`BGE_M3_DEVICE=xpu:0`、`BGE_M3_FP16=true` 和 `BGE_M3_BATCH_SIZE=2`。
+服务仅监听本机，端口由 `BGE_M3_PORT` 指定，后端单次请求超时由 `BGE_M3_TIMEOUT_SECONDS` 指定，默认 120 秒。
+更改模型配置后重启向量服务，修改批大小或端口后同时重启后端。
+
+服务使用 Conda 环境中的 PyTorch XPU、FlagEmbedding、FastAPI、Uvicorn 和 pydantic-settings。
+本机验证版本为 Python 3.11.18、torch 2.15.0+xpu、FlagEmbedding 1.4.2。
+后端的 uv 环境仅通过本机 HTTP 请求向量。服务单进程预热一次，串行处理导入和检索请求，避免重复占用显存。
+服务不可用时导入会报错，检索记录对应分支错误。单节点复测见 [node_checks](node_checks/README.md)。
+
+未填 `.env` 可以启动后端。纯文本 Markdown 导入至少需要 LLM、BGE-M3 向量服务与 Milvus。
 PDF、DOC、DOCX 还需要 MinerU，包含图片时需要 MinIO 与视觉模型。请使用单个后端 worker。
+检索需额外配置 DashScope 重排模型及密钥。配置 `MONGO_URI` 启用会话持久化。
+开发环境留空时使用内存。MCP 默认关闭。手测示例位于 [examples/retrieval](examples/retrieval/)。
 
 ## 检查
 
@@ -54,3 +74,4 @@ cd app && npm run build
 | `08-风险与待办.md` | 已知风险与实现顺序 |
 | `09-交接.md` | 初始骨架交接记录 |
 | `10-导入实施.md` | 当前实现、配置、集合结构与验收 |
+| `11-检索配置与手测.md` | 检索依赖、样例、测试步骤及预期 |

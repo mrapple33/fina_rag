@@ -1,8 +1,4 @@
-"""检索问答。
-
-会话与聊天记录在骨架阶段放在 services/mock_store（进程内存），
-接入 MongoDB 后只替换 store，路由与契约不变。
-"""
+"""检索问答。会话历史及整轮落库由图负责，路由只管理会话和转发事件。"""
 
 from __future__ import annotations
 
@@ -11,7 +7,7 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sse_starlette.sse import EventSourceResponse
 
 from api.core.logging import get_logger
@@ -21,7 +17,7 @@ from api.core.security import CurrentUserDep, require
 from api.core.sse import EVENT_DONE, EVENT_ERROR, SSEEvent, done_event, error_event
 from api.graphs.retrieval.graph import retrieval_graph
 from api.graphs.retrieval.state import RetrievalState
-from api.services.mock_store import store
+from api.services.chat_store import chat_store
 
 logger = get_logger(__name__)
 
@@ -30,8 +26,6 @@ router = APIRouter(
     tags=["chat"],
     dependencies=[Depends(require(Permission.RETRIEVE))],
 )
-
-_TITLE_MAX_LEN = 24
 
 
 class SessionInfo(BaseModel):
@@ -46,6 +40,7 @@ class MessageInfo(BaseModel):
     role: str
     content: str
     citations: list[dict[str, Any]]
+    trace: dict[str, Any] | None = None
     created_at: str
 
 
@@ -57,6 +52,13 @@ class StreamRequest(BaseModel):
     session_id: str | None = None
     query: str = Field(min_length=1, max_length=2000)
 
+    @field_validator("query")
+    @classmethod
+    def nonempty(cls, query: str) -> str:
+        if not query.strip():
+            raise ValueError("问题不能为空")
+        return query.strip()
+
 
 @router.get("/sessions", response_model=list[SessionInfo])
 def list_sessions(user: CurrentUserDep) -> list[SessionInfo]:
@@ -67,13 +69,13 @@ def list_sessions(user: CurrentUserDep) -> list[SessionInfo]:
             created_at=s.created_at,
             updated_at=s.updated_at,
         )
-        for s in store.list_sessions(user.user_id)
+        for s in chat_store().list_sessions(user.user_id)
     ]
 
 
 @router.post("/sessions", response_model=SessionInfo, status_code=status.HTTP_201_CREATED)
 def create_session(payload: CreateSessionRequest, user: CurrentUserDep) -> SessionInfo:
-    record = store.create_session(user.user_id, payload.title or "新会话")
+    record = chat_store().create_session(user.user_id, payload.title or "新会话")
     return SessionInfo(
         session_id=record.session_id,
         title=record.title,
@@ -84,37 +86,29 @@ def create_session(payload: CreateSessionRequest, user: CurrentUserDep) -> Sessi
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_session(session_id: str, user: CurrentUserDep) -> None:
-    record = store.get_session(session_id)
-    if record is None or record.user_id != user.user_id:
+    if not chat_store().delete_owned(session_id, user.user_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "会话不存在")
-    store.delete_session(session_id)
 
 
 @router.get("/sessions/{session_id}/messages", response_model=list[MessageInfo])
 def list_messages(session_id: str, user: CurrentUserDep) -> list[MessageInfo]:
-    record = store.get_session(session_id)
-    if record is None or record.user_id != user.user_id:
+    store = chat_store()
+    if not store.owned_session(session_id, user.user_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "会话不存在")
     return [MessageInfo(**m) for m in store.list_messages(session_id)]
 
 
 @router.post("/stream")
-async def stream(payload: StreamRequest, user: CurrentUserDep) -> EventSourceResponse:
-    record = store.get_session(payload.session_id) if payload.session_id else None
-    if record is None:
+def stream(payload: StreamRequest, user: CurrentUserDep) -> EventSourceResponse:
+    store = chat_store()
+    if payload.session_id is None:
         record = store.create_session(user.user_id)
-    elif record.user_id != user.user_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "会话不存在")
+    else:
+        record = store.owned_session(payload.session_id, user.user_id)
+        if record is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "会话不存在")
 
     session_id = record.session_id
-    store.append_message(session_id, "user", payload.query)
-
-    # 首次提问时用问题本身作为会话标题
-    if record.title == "新会话":
-        store.touch_session(session_id, title=payload.query[:_TITLE_MAX_LEN])
-    else:
-        store.touch_session(session_id)
-
     state: RetrievalState = {
         "session_id": session_id,
         "user_id": user.user_id,
@@ -125,19 +119,17 @@ async def stream(payload: StreamRequest, user: CurrentUserDep) -> EventSourceRes
 
 
 def _run_graph(state: RetrievalState, session_id: str, emit) -> None:
-    """在后台线程执行检索图，并把助手回答写回会话。"""
+    """在后台线程执行检索图，保存成功后才发送 done。"""
+    token = set_emitter(emit)
     try:
         result = retrieval_graph.invoke(state)
-        store.append_message(
-            session_id,
-            "assistant",
-            result.get("answer", ""),
-            result.get("citations", []),
-        )
-        emit(done_event(session_id=session_id))
+        emit(done_event(session_id=session_id, trace=result.get("trace")))
     except Exception as exc:
         logger.exception("检索流程失败，会话 %s", session_id)
-        emit(error_event(str(exc), session_id=session_id))
+        message = str(exc) if isinstance(exc, ValueError) else "检索失败，请查看服务日志"
+        emit(error_event(message, session_id=session_id))
+    finally:
+        reset_emitter(token)
 
 
 async def _stream_graph(state: RetrievalState, session_id: str) -> AsyncIterator[dict[str, str]]:
@@ -145,9 +137,10 @@ async def _stream_graph(state: RetrievalState, session_id: str) -> AsyncIterator
     queue: asyncio.Queue[SSEEvent] = asyncio.Queue()
 
     def emit(event: SSEEvent) -> None:
-        loop.call_soon_threadsafe(queue.put_nowait, event)
+        if not closed and not loop.is_closed():
+            loop.call_soon_threadsafe(queue.put_nowait, event)
 
-    token = set_emitter(emit)
+    closed = False
     runner = asyncio.create_task(asyncio.to_thread(_run_graph, state, session_id, emit))
     try:
         while True:
@@ -161,4 +154,4 @@ async def _stream_graph(state: RetrievalState, session_id: str) -> AsyncIterator
             if event.event in (EVENT_DONE, EVENT_ERROR):
                 return
     finally:
-        reset_emitter(token)
+        closed = True

@@ -150,6 +150,7 @@ activemq-data/
 *.sage.py
 
 # Environments
+# 忽略根目录和子目录的本地 .env，保留 .env.example 配置模板
 .env
 .envrc
 .venv

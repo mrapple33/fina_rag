@@ -89,6 +89,13 @@ class MockStore:
     def get_session(self, session_id: str) -> SessionRecord | None:
         return self._sessions.get(session_id)
 
+    def owned_session(self, session_id: str, user_id: str) -> SessionRecord | None:
+        record = self.get_session(session_id)
+        return record if record and record.user_id == user_id else None
+
+    def delete_owned(self, session_id: str, user_id: str) -> bool:
+        return bool(self.owned_session(session_id, user_id) and self.delete_session(session_id))
+
     def delete_session(self, session_id: str) -> bool:
         if session_id not in self._sessions:
             return False
@@ -105,8 +112,22 @@ class MockStore:
             record.title = title
 
     # ------------------------------------------------------------------ 消息
-    def list_messages(self, session_id: str) -> list[dict[str, Any]]:
-        return list(self._messages.get(session_id, []))
+    def list_messages(self, session_id: str, limit: int | None = None) -> list[dict[str, Any]]:
+        rows = self._messages.get(session_id, [])
+        if limit == 0:
+            return []
+        return list(rows if limit is None else rows[-limit:])
+
+    def save_turn(
+        self, session_id: str, user_id: str, query: str, answer: str, citations: list, trace: dict
+    ) -> None:
+        record = self.owned_session(session_id, user_id)
+        if not record:
+            raise ValueError("会话已删除")
+        self.append_message(session_id, "user", query)
+        message = self.append_message(session_id, "assistant", answer, citations)
+        message["trace"] = trace
+        self.touch_session(session_id, title=query[:24] if record.title == "新会话" else None)
 
     def append_message(
         self,

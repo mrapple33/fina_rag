@@ -1,7 +1,7 @@
 # fina-rag
 
-> **最新进度** 见 [10-导入实施](.CLAUDE/10-导入实施.md)。导入已实现，用户可接 PostgreSQL。
-> 检索仍为骨架，会话由聊天路由读写内存。早期交接文档中的「待实现」以最新进度为准。
+> **最新进度** 见 [检索配置与手测](.CLAUDE/11-检索配置与手测.md) 和 [导入实施](.CLAUDE/10-导入实施.md)。
+> 检索已开发，尚未运行测试。会话由 save_session 节点整轮写入，路由不再写入消息。
 
 金融领域 RAG 知识库检索系统。前后端分离：前端入口 `app/`，后端入口 `api/`。
 
@@ -15,7 +15,7 @@
 | 后端 | Python 3.14，uv 管理，FastAPI |
 | 编排 | langchain + langgraph（导入与检索全程图编排） |
 | 向量库 | Milvus（云端独立服务，本项目只做客户端调用） |
-| 嵌入 | BGE-M3 **进程内加载**，输出 dense(1024) + sparse 混合向量 |
+| 嵌入 | [embedding_service.py](embedding_service.py) 用 Conda py311 常驻加载 BGE-M3，导入与检索共用本机 HTTP 服务，输出 dense(1024) + sparse |
 | 重排 | dashscope `TextReRank` |
 | 对象存储 | MinIO（云端） |
 | 会话与聊天记录 | MongoDB（云端） |
@@ -136,11 +136,11 @@ event: error     data: {"message", ...}
 
 ## 当前状态
 
-- 导入图已接入实际文件、模型与存储，依赖配置见 `.env.example`。检索图仍返回占位文档与回答。
+- 导入图与检索图已接入实际服务，依赖配置见 `.env.example`。MCP 默认关闭。
 - 配置项全部声明在 `api/core/config.py`，带默认值，未填 `.env` 也能启动
-- 会话和任务仍为进程内存。用户配置 `POSTGRES_DSN` 后使用 PostgreSQL + Argon2id。
+- 配置 `MONGO_URI` 后会话使用 MongoDB，开发环境可回退内存。配置 `POSTGRES_DSN` 后用户使用 PostgreSQL + Argon2id。
 - 开发内存模式允许勾选已有权限的子集。数据库模式由服务端决定权限。
-- 前端四个页面可用，已在浏览器实测通过
+- 检索页新增检索详情，本轮尚未在浏览器验证。
 
 ## 待办与开放项
 
@@ -148,7 +148,7 @@ event: error     data: {"message", ...}
 
 1. MCP web 检索的 server URL 与工具名待确认（`.env` 已留通用配置）
 2. 「用户权限管理」入口未实现 —— 目前想给用户开导入权限只能改内存/数据库
-3. 任务状态与会话数据都在进程内存，单进程、无 TTL，接入真实部署前需换成 Redis / MongoDB
+3. 导入任务状态仍在进程内存，单进程、无 TTL，接入真实部署前需评估共享存储
 
 ## 文档索引
 
@@ -164,3 +164,5 @@ event: error     data: {"message", ...}
 | `.CLAUDE/07-数据模型.md` | Milvus / MongoDB / PostgreSQL 数据结构 |
 | `.CLAUDE/08-风险与待办.md` | 已知风险、实现顺序建议 |
 | `.CLAUDE/09-交接.md` | **接手必读**：当前状态、已做/未做、临时实现、踩过的坑 |
+| `.CLAUDE/10-导入实施.md` | 导入与用户配置 |
+| `.CLAUDE/11-检索配置与手测.md` | 检索配置、样例与手动测试点 |

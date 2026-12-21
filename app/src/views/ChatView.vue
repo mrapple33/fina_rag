@@ -4,7 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 import NodeFlow from '@/components/NodeFlow.vue'
 import type { FlowNode } from '@/types/flow'
-import { chatApi, type Citation, type NodeEvent, type SessionInfo } from '@/api/chat'
+import { chatApi, type Citation, type NodeEvent, type RetrievalTrace, type SessionInfo } from '@/api/chat'
 import { ApiError } from '@/api/client'
 import { parseData, readSSE } from '@/api/sse'
 
@@ -13,6 +13,7 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   citations: Citation[]
+  trace?: RetrievalTrace | null
   streaming: boolean
 }
 
@@ -23,6 +24,8 @@ const flowNodes = ref<FlowNode[]>([])
 const input = ref('')
 const streaming = ref(false)
 const scroller = ref<HTMLDivElement | null>(null)
+const domainNames: Record<string, string> = { banking: '银行', insurance: '保险', securities: '证券' }
+const channelNames: Record<string, string> = { hybrid: '混合检索', hyde: 'HyDE', web: '网络检索' }
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -54,6 +57,7 @@ async function loadMessages(sessionId: string): Promise<void> {
     role: m.role,
     content: m.content,
     citations: m.citations ?? [],
+    trace: m.trace,
     streaming: false,
   }))
   flowNodes.value = []
@@ -134,6 +138,7 @@ async function send(): Promise<void> {
 
   try {
     const response = await chatApi.stream(currentSessionId.value, query)
+    let finished = false
     for await (const message of readSSE(response)) {
       if (message.event === 'node') {
         upsertNode(parseData<NodeEvent>(message))
@@ -143,11 +148,20 @@ async function send(): Promise<void> {
       } else if (message.event === 'citation') {
         assistant.citations = parseData<{ citations: Citation[] }>(message).citations
       } else if (message.event === 'error') {
+        finished = true
+        assistant.citations = []
         assistant.content = parseData<{ message: string }>(message).message
+      } else if (message.event === 'done') {
+        const data = parseData<{ session_id: string; trace?: RetrievalTrace }>(message)
+        currentSessionId.value = data.session_id
+        assistant.trace = data.trace
+        finished = true
       }
     }
+    if (!finished) throw new Error('响应中断，请刷新会话确认结果')
   } catch (error) {
-    assistant.content = error instanceof ApiError ? error.message : '请求失败'
+    assistant.citations = []
+    assistant.content = error instanceof Error ? error.message : '请求失败'
   } finally {
     assistant.streaming = false
     streaming.value = false
@@ -238,12 +252,38 @@ onMounted(async () => {
                 {{ cite.title }}
               </a>
               <span v-else>{{ cite.title }}</span>
+              <span v-if="cite.chunk_index != null">块 {{ cite.chunk_index + 1 }}</span>
               <el-tag size="small" :type="cite.source === 'web' ? 'warning' : 'info'">
                 {{ cite.source === 'web' ? '网络' : '知识库' }}
               </el-tag>
               <span class="cite-score">{{ cite.score.toFixed(3) }}</span>
             </div>
           </div>
+
+          <details v-if="message.trace?.recall" class="trace">
+            <summary>
+              检索详情 · 保留 {{ message.trace.kept }} / {{ message.trace.reranked?.length }} 条
+              <span v-if="Object.keys(message.trace.errors ?? {}).length" class="warning">
+                部分检索失败
+              </span>
+            </summary>
+            <p>领域　{{ message.trace.domains?.map(d => domainNames[d] ?? d).join('、') }}</p>
+            <p>改写　{{ message.trace.rewritten_query }}</p>
+            <p>
+              混合检索 {{ message.trace.recall.hybrid }} 条 · HyDE {{ message.trace.recall.hyde }} 条
+              · 融合 {{ message.trace.fused?.length }} 条 ·
+              网络 {{ message.trace.web_enabled ? message.trace.recall.web + ' 条' : '未启用' }}
+            </p>
+            <p v-for="(reason, key) in message.trace.errors" :key="key" class="warning">
+              {{ channelNames[key] ?? key }}失败，已跳过（{{ reason }}）
+            </p>
+            <ol v-if="message.trace.reranked?.length">
+              <li v-for="(doc, i) in message.trace.reranked" :key="i">
+                {{ doc.score.toFixed(4) }} · {{ doc.title }}
+                <span v-if="i >= (message.trace.kept ?? 0)">（已过滤）</span>
+              </li>
+            </ol>
+          </details>
         </div>
       </div>
 
@@ -449,6 +489,27 @@ onMounted(async () => {
 }
 
 /* ---------------------------------------------------------------- 参考来源 */
+.trace {
+  margin-top: 10px;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.trace summary {
+  cursor: pointer;
+  color: var(--pine);
+}
+
+.trace p, .trace ol {
+  margin: 4px 0;
+}
+
+.trace .warning {
+  color: var(--brick);
+}
+
 .citations {
   margin-top: 10px;
   padding-top: 10px;
@@ -463,6 +524,8 @@ onMounted(async () => {
 
 .citation {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 8px;
   padding: 4px 0;

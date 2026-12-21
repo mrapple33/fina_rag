@@ -14,3 +14,6 @@ def isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(settings.vlm, "base_url", "")
     monkeypatch.setattr(settings.minio, "endpoint", "")
     monkeypatch.setattr(settings.milvus, "uri", "")
+    monkeypatch.setattr(settings.mongo, "uri", "")
+    monkeypatch.setattr(settings.mcp_web, "enabled", False)
+    monkeypatch.setattr(settings.rerank, "api_key", "")

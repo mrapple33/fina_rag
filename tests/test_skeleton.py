@@ -147,7 +147,33 @@ def test_upload_runs_graph_and_streams_node_events(client: TestClient, ingest_st
 
 
 # --------------------------------------------------------------------------- 检索
-def test_stream_chat_emits_node_token_and_done(client: TestClient) -> None:
+@pytest.fixture
+def retrieval_stubs(monkeypatch):
+    """隔离模型与 Milvus，保留图分支、融合、过滤、SSE 和会话层。"""
+    from api.services import chat_models, retrieval
+
+    def intent(query, history):
+        return {"relevant": True, "domains": ["banking"], "rewritten_query": query}
+
+    def search(text, domains, limit):
+        return [
+            {
+                "chunk_id": "1",
+                "source": "local",
+                "title": "测试文档",
+                "content": "存款保险示例",
+                "score": 0.9,
+            }
+        ]
+
+    monkeypatch.setattr(chat_models, "intent", intent)
+    monkeypatch.setattr(chat_models, "ask", lambda prompt: "存款保险")
+    monkeypatch.setattr(chat_models, "stream", lambda *args: iter(["示例", "回答 [1]"]))
+    monkeypatch.setattr(retrieval, "search", search)
+    monkeypatch.setattr(retrieval, "rerank", lambda query, docs: docs)
+
+
+def test_stream_chat_emits_node_token_and_done(client: TestClient, retrieval_stubs) -> None:
     token = login(client)["token"]
     session = client.post("/api/chat/sessions", json={}, headers=auth_headers(token))
     assert session.status_code == 201
@@ -257,7 +283,9 @@ def test_non_finance_document_routes_to_cleanup(
 
 
 # --------------------------------------------------------------------------- 检索无结果分支
-def test_empty_retrieval_routes_to_not_found(client: TestClient, monkeypatch) -> None:
+def test_empty_retrieval_routes_to_not_found(
+    client: TestClient, monkeypatch, retrieval_stubs
+) -> None:
     """断崖过滤后没有文档时应走 not_found，不调用生成 LLM。"""
     import api.graphs.retrieval.graph as graph_module
     import api.routers.chat as chat_module

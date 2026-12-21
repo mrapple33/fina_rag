@@ -40,4 +40,5 @@ class RetrievalState(TypedDict, total=False):
     context: str
     answer: str
     citations: list[dict[str, Any]]
+    trace: dict[str, Any]
     error: str

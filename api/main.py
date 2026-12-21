@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
 
 from api.core.config import settings
 from api.core.logging import get_logger, setup_logging
@@ -44,6 +46,14 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(ingest.router)
 app.include_router(chat.router)
+
+
+@app.exception_handler(PyMongoError)
+async def mongo_unavailable(_: Request, exc: PyMongoError) -> JSONResponse:
+    logger.error("会话存储不可用 (%s)", type(exc).__name__)
+    return JSONResponse(
+        status_code=503, content={"detail": "会话存储不可用，请检查 MongoDB 配置和权限"}
+    )
 
 
 @app.get("/health", tags=["system"])

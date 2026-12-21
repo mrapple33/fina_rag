@@ -13,6 +13,20 @@ export interface Citation {
   source: 'local' | 'web'
   url: string | null
   score: number
+  chunk_index?: number | null
+  domain?: string | null
+}
+
+export interface RetrievalTrace {
+  branch: 'generate' | 'not_found' | 'chitchat'
+  domains?: string[]
+  rewritten_query?: string
+  web_enabled?: boolean
+  recall?: { hybrid: number; hyde: number; web: number }
+  errors?: Record<string, string>
+  fused?: { chunk_id: string; score: number }[]
+  reranked?: { chunk_id: string | null; title: string; score: number }[]
+  kept?: number
 }
 
 export interface MessageInfo {
@@ -20,6 +34,7 @@ export interface MessageInfo {
   role: 'user' | 'assistant'
   content: string
   citations: Citation[]
+  trace?: RetrievalTrace | null
   created_at: string
 }
 

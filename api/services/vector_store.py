@@ -1,10 +1,9 @@
-"""进程内 BGE-M3 编码与 Milvus 批量写入。"""
+"""导入和检索共用的本地 BGE-M3 客户端与 Milvus 批量写入。"""
 
-import math
-from functools import lru_cache
 from itertools import batched
-from pathlib import Path
 
+import httpx
+from pydantic import BaseModel, Field, FiniteFloat, NonNegativeInt
 from pymilvus import DataType, MilvusClient
 
 from api.core.config import settings
@@ -31,41 +30,43 @@ _LIMITS = {
 }
 
 
-@lru_cache(maxsize=1)
-def _model(path: str, device: str, fp16: bool):
-    if not path or not Path(path).is_dir():
-        raise ValueError("请将 BGE_M3_MODEL_PATH 设置为本地 BGE-M3 模型目录")
-    from FlagEmbedding import BGEM3FlagModel
-
-    return BGEM3FlagModel(path, devices=device, use_fp16=fp16, normalize_embeddings=True)
+class _Vector(BaseModel):
+    dense: list[FiniteFloat]
+    sparse: dict[NonNegativeInt, FiniteFloat] = Field(min_length=1)
 
 
-def encode(texts: list[str]):
+class _Response(BaseModel):
+    vectors: list[_Vector]
+
+
+def encode(texts: list[str]) -> list[tuple[list[float], dict[int, float]]]:
+    """请求单批文本。稀疏索引在 JSON 中为字符串，交给 Milvus 前转回整数。"""
     cfg = settings.bge_m3
-    model = _model(cfg.model_path, cfg.device, cfg.fp16)
-    result = model.encode(
-        texts,
-        batch_size=cfg.batch_size,
-        max_length=8192,
-        return_dense=True,
-        return_sparse=True,
-        return_colbert_vecs=False,
-    )
-    vectors = []
-    for dense, sparse in zip(result["dense_vecs"], result["lexical_weights"], strict=True):
-        dense = [float(value) for value in dense]
-        sparse = {int(k): float(v) for k, v in sparse.items() if v}
-        if (
-            len(dense) != settings.milvus.dense_dim
-            or not sparse
-            or not all(map(math.isfinite, dense))
-            or not all(map(math.isfinite, sparse.values()))
-        ):
-            raise ValueError("BGE-M3 向量维度不匹配、包含无效值或稀疏向量为空")
-        vectors.append((dense, sparse))
+    try:
+        response = httpx.post(
+            f"{cfg.base_url}/encode",
+            json={"texts": texts},
+            timeout=cfg.timeout_seconds,
+            trust_env=False,
+        )
+        response.raise_for_status()
+    except httpx.TimeoutException:
+        raise ValueError("BGE-M3 服务请求超时") from None
+    except httpx.HTTPStatusError as exc:
+        raise ValueError(f"BGE-M3 服务返回 HTTP {exc.response.status_code}") from None
+    except httpx.HTTPError:
+        raise ValueError("BGE-M3 服务不可用，请检查 embedding_service.py 和端口") from None
+    try:
+        vectors = _Response.model_validate_json(response.content).vectors
+    except ValueError:
+        raise ValueError("BGE-M3 服务返回的向量格式或数值无效") from None
     if len(vectors) != len(texts):
         raise ValueError("BGE-M3 输出数量与文本块数量不匹配")
-    return vectors
+    if any(
+        len(v.dense) != settings.milvus.dense_dim or not any(v.sparse.values()) for v in vectors
+    ):
+        raise ValueError("BGE-M3 稠密向量维度不匹配或稀疏向量为空")
+    return [(v.dense, v.sparse) for v in vectors]
 
 
 def collection_schema():

@@ -9,6 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _ENV_FILE = ".env"
@@ -116,11 +117,12 @@ class PromptSettings(_Base):
     )
 
     intent_classify: str = (
-        "你是一个金融领域意图识别助手。请判断用户的问题是否与银行、证券、保险相关。\n"
-        "只输出一个 JSON：\n"
-        "{{\"relevant\": true|false, \"domains\": [\"banking\"|\"securities\"|\"insurance\"], "
-        "\"rewritten_query\": \"改写后的标准问法\"}}\n"
-        "domains 可多选；relevant 为 false 时 domains 为空数组。\n\n"
+        "判断用户本轮问题是否涉及 banking（银行）、securities（证券）或 insurance（保险）。"
+        "结合历史补全指代，保留名称、编号和限制条件，把问题改写成可独立检索的一句话。"
+        "只输出 JSON 对象，relevant 为布尔值，domains 为相关领域代码数组，可多选。"
+        "涉及多个领域时不要遗漏。不相关时 relevant 为 false，domains 为空数组。\n"
+        '格式示例：{{"relevant": true, "domains": ["banking"], '
+        '"rewritten_query": "某银行存款的期限是多久？"}}\n'
         "对话历史：\n{history}\n用户问题：{query}"
     )
 
@@ -136,27 +138,33 @@ class PromptSettings(_Base):
         "1. 只使用参考资料中的信息，不要编造；\n"
         "2. 如果参考资料不足以回答问题，明确说明缺少哪些信息；\n"
         "3. 在引用处标注来源编号，如 [1]、[2]。\n\n"
-        "参考资料：\n{context}\n\n对话历史：\n{history}\n\n用户问题：{query}"
+        "参考资料：\n{context}\n\n对话历史：\n{history}\n\n"
+        "结合历史改写的问题：{rewritten_query}\n用户原始问题：{query}"
     )
 
     chitchat: str = (
-        "你是一个金融检索助手。用户当前的问题与银行、证券、保险无关，"
-        "你可以和用户简单聊天，但每次回复都必须在开头明确提醒："
-        "「我只是一个金融检索助手，以下内容可能不准确」。\n\n"
+        "你是一个金融检索助手。用户当前的问题与银行、证券、保险无关。"
+        "请简短回复。系统会添加身份提醒，不要重复提醒。\n\n"
         "对话历史：\n{history}\n用户问题：{query}"
     )
 
 
 # --------------------------------------------------------------------------- 嵌入
 class BGEM3Settings(_Base):
-    """进程内加载 BGE-M3，输出 dense(1024) + sparse 混合向量。"""
+    """本机 BGE-M3 服务。模型参数由独立的 py311 进程读取。"""
 
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "BGE_M3_"})
 
+    port: int = Field(default=8765, ge=1, le=65535)
+    timeout_seconds: float = Field(default=120, gt=0)
     model_path: str = ""
-    device: str = "cpu"
-    fp16: bool = False
-    batch_size: int = 8
+    device: str = "xpu:0"
+    fp16: bool = True
+    batch_size: int = Field(default=2, gt=0)
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
 
 
 # --------------------------------------------------------------------------- Milvus
@@ -217,10 +225,11 @@ class ChunkSettings(_Base):
 class RetrieveSettings(_Base):
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "RETRIEVE_"})
 
-    hybrid_top_k: int = 20
-    hyde_top_k: int = 20
-    mcp_web_top_k: int = 3
-    history_limit: int = 10
+    hybrid_top_k: int = Field(20, ge=1)
+    hyde_top_k: int = Field(20, ge=1)
+    mcp_web_top_k: int = Field(3, ge=1)
+    history_limit: int = Field(10, ge=0)
+    context_max_chars: int = Field(24000, ge=1000)
 
 
 class FusionSettings(_Base):
@@ -228,10 +237,10 @@ class FusionSettings(_Base):
 
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "FUSION_"})
 
-    rrf_k: int = 60
-    weight_hybrid: float = 1.0
-    weight_hyde: float = 1.0
-    top_k: int = 10
+    rrf_k: int = Field(60, ge=0)
+    weight_hybrid: float = Field(1.0, gt=0)
+    weight_hyde: float = Field(1.0, gt=0)
+    top_k: int = Field(10, ge=1)
 
 
 # --------------------------------------------------------------------------- 重排与断崖
@@ -244,26 +253,37 @@ class RerankSettings(_Base):
     timeout_seconds: float = 60.0
 
     # 生成答案时最多使用多少篇重排后的文档
-    top_n: int = 5
+    top_n: int = Field(5, ge=1)
     # 断崖过滤后的保底文档数
-    min_docs: int = 1
+    min_docs: int = Field(1, ge=0)
     # 绝对分数下限：低于此分数的文档直接丢弃
     min_score: float = 0.3
     # 相邻两篇的绝对分差达到此值即视为断崖
-    abs_gap: float = 0.5
+    abs_gap: float = Field(0.5, ge=0)
     # 相邻两篇的相对分差达到此值即视为断崖
-    rel_gap: float = 0.25
+    rel_gap: float = Field(0.25, ge=0)
+
+    @model_validator(mode="after")
+    def check_limits(self):
+        if self.min_docs > self.top_n:
+            raise ValueError("RERANK_MIN_DOCS 不能大于 RERANK_TOP_N")
+        return self
 
 
 # --------------------------------------------------------------------------- MCP web 检索
 class MCPWebSettings(_Base):
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "MCP_WEB_"})
 
-    enabled: bool = True
+    enabled: bool = False
     transport: str = "streamable-http"
     server_url: str = ""
     api_key: str = ""
     tool_name: str = ""
+    query_arg: str = "query"
+    limit_arg: str = ""
+    extra_args: dict = {}
+    command: str = ""
+    args: list[str] = []
     timeout_seconds: float = 30.0
 
 
