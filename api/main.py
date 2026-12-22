@@ -15,7 +15,8 @@ from pymongo.errors import PyMongoError
 
 from api.core.config import settings
 from api.core.logging import get_logger, setup_logging
-from api.routers import auth, chat, ingest
+from api.routers import auth, chat, graph, ingest
+from api.services import graph_store
 
 logger = get_logger(__name__)
 
@@ -25,6 +26,7 @@ async def lifespan(_: FastAPI):
     setup_logging()
     logger.info("启动 %s（env=%s）", settings.app.name, settings.app.env)
     yield
+    graph_store.close()
     logger.info("关闭 %s", settings.app.name)
 
 
@@ -47,6 +49,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(ingest.router)
 app.include_router(chat.router)
+app.include_router(graph.router)
 
 
 @app.exception_handler(psycopg.Error)

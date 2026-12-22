@@ -87,11 +87,19 @@ def fusion(state: RetrievalState) -> RetrievalState:
     ):
         reasons = "，".join(
             f"{name}（{state[f'{name}_error']}）"
-            for name in _BRANCHES if state.get(f"{name}_error")
+            for name in _BRANCHES
+            if state.get(f"{name}_error")
         )
         raise ValueError(f"所有已启用的检索通道均失败。{reasons}")
     fused = retrieval.fuse(state["hybrid_docs"], state["hyde_docs"])
     return {"fused_docs": fused, "candidates": fused + state["web_docs"]}
+
+
+@tracked("graph_expand")
+def graph_expand(state: RetrievalState) -> RetrievalState:
+    result = _recall("graph", lambda: retrieval.expand(state["fused_docs"]))
+    result["candidates"] = state["fused_docs"] + result["graph_docs"] + state["web_docs"]
+    return result
 
 
 @tracked("rerank")
@@ -155,6 +163,7 @@ def build_prompt(state: RetrievalState) -> RetrievalState:
                 "file_name": doc.get("file_name"),
                 "chunk_index": doc.get("chunk_index"),
                 "domain": doc.get("domain"),
+                **({"graph_path": doc["graph_path"]} if doc.get("graph_path") else {}),
             }
         )
     if not sections:
@@ -233,9 +242,15 @@ def _trace(state: RetrievalState) -> dict:
         "domains": state["domains"],
         "rewritten_query": state["rewritten_query"],
         "web_enabled": settings.mcp_web.enabled,
-        "recall": {name: len(state[f"{name}_docs"]) for name in _BRANCHES},
+        "recall": {
+            name: len(state[f"{name}_docs"])
+            for name in (*_BRANCHES, "graph")
+            if f"{name}_docs" in state
+        },
         "errors": {
-            name: state[f"{name}_error"] for name in _BRANCHES if state.get(f"{name}_error")
+            name: state[f"{name}_error"]
+            for name in (*_BRANCHES, "graph")
+            if state.get(f"{name}_error")
         },
         "fused": [
             {"chunk_id": d["chunk_id"], "score": d["rrf_score"]} for d in state["fused_docs"]
@@ -247,6 +262,7 @@ def _trace(state: RetrievalState) -> dict:
                 "source": d["source"],
                 "score": d["score"],
                 "ranking_score": retrieval.ranking_score(d) if i < len(kept) else None,
+                **({"graph_path": d["graph_path"]} if d.get("graph_path") else {}),
             }
             for i, d in enumerate(kept + rejected)
         ],

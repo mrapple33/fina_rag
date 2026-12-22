@@ -6,12 +6,15 @@ import shutil
 from pathlib import Path
 
 from api.core.config import settings
+from api.core.logging import get_logger
 from api.core.progress import tracked
 from api.graphs.ingest.state import IngestState
-from api.services import ingest_models, media, mineru, vector_store
+from api.services import graph_store, ingest_models, media, mineru, vector_store
+from api.services.graph_structure import build_structure
 from api.services.markdown import chunk_markdown
 
 FINANCE_DOMAINS = ("banking", "securities", "insurance")
+logger = get_logger(__name__)
 
 
 def _directory(state: IngestState, ext: str) -> Path:
@@ -86,6 +89,10 @@ def cleanup(state: IngestState) -> IngestState:
 
 @tracked("chunk")
 def chunk(state: IngestState) -> IngestState:
+    if settings.neo4j.enabled:
+        links = []
+        chunks = chunk_markdown(_text(state), Path(state["file_name"]).stem, links=links)
+        return {"chunks": chunks, "section_links": links}
     chunks = chunk_markdown(_text(state), Path(state["file_name"]).stem)
     return {"chunks": chunks}
 
@@ -98,6 +105,25 @@ def embed_store(state: IngestState) -> IngestState:
     if not count or count != len(state["chunks"]):
         raise ValueError("实际入库数量为零或与切块数量不一致")
     return {"stored_count": count}
+
+
+@tracked("graph_store")
+def store_graph(state: IngestState) -> IngestState:
+    # 向量已提交。图谱故障绝不能进入上传文件的回滚分支。
+    try:
+        structure = build_structure(
+            state["doc_id"],
+            state["task_id"],
+            state["file_name"],
+            state["domain"],
+            state["section_links"],
+            state["stored_count"],
+        )
+        graph_store.replace(structure)
+        return {"graph_count": len(structure.nodes) + 1}
+    except Exception as exc:
+        logger.warning("图谱待回填 %s (%s)", state["task_id"], type(exc).__name__)
+        return {"graph_error": "向量已入库，图谱写入失败，可执行回填"}
 
 
 def route_by_domain(state: IngestState) -> str:

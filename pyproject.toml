@@ -25,6 +25,7 @@ dependencies = [
     "sqlalchemy>=2.1",
     "alembic",
     "minio",
+    "neo4j>=6,<7",
 
     # 重排（dashscope）
     "dashscope",

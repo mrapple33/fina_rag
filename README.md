@@ -2,12 +2,9 @@
 
 面向银行 / 证券 / 保险三个金融领域的 RAG 知识库检索系统。前后端分离：前端入口 `app/`，后端入口 `api/`。
 
-两个核心场景：
-
-- **文档导入**：上传 docx / doc / md / pdf，转 Markdown、处理图片与表格、判定金融领域、切块、混合向量化后写入 Milvus
-- **知识检索**：像聊天一样提问，意图识别后三路并行召回、RRF 融合、重排、断崖过滤，再流式生成带引用的答案
-
-知识库只收金融三个领域的文档，领域外的文档在导入阶段就被拒绝并清理。
+- **[文档导入](#导入流程)** 将金融文档按标题和条款切块，写入 Milvus，并可同步构建 Neo4j 结构图谱。领域外文档在导入阶段清理。
+- **[知识检索](#检索流程)** 融合混合检索与 HyDE 结果，按需补充关联条款与网页，统一重排后流式生成带引用的答案。
+- **[知识图谱](#neo4j-结构知识图谱)** 支持按领域浏览文档、章节、条款和文本块，沿引用或相邻关系查看原文。
 
 > 全部节点已实现并完成单节点验证（[node_checks](node_checks/README.md)）。端到端联调按
 > [检索配置与手测](.CLAUDE/11-检索配置与手测.md) 验收；导入的依赖、集合结构与失败处理见
@@ -58,14 +55,14 @@ cd app && npm install && npm run dev
 fina_rag/
 ├── app/                        前端 · Vue 3 + Vite + TypeScript + Element Plus
 │   └── src/
-│       ├── api/                client（fetch 封装 + Bearer）· sse（流式解析）· auth / ingest / chat
-│       ├── components/         NodeFlow（节点进度）· AnswerMarkdown · BrandMark · SkylineArt
+│       ├── api/                client（fetch 封装 + Bearer）· sse（流式解析）· auth / ingest / chat / graph
+│       ├── components/         NodeFlow · GraphCanvas · AnswerMarkdown · BrandMark · SkylineArt
 │       ├── constants/          permissions.ts（与后端权限码保持一致）
 │       ├── layouts/            AppLayout（顶栏导航，按权限渲染）
 │       ├── router/             路由表 + 权限守卫
 │       ├── stores/             auth.ts（登录态、权限判断、落地页）
 │       ├── types/              flow.ts（FlowNode / NodeEvent）
-│       └── views/              LoginView · WorkspaceView · ChatView · ImportView
+│       └── views/              LoginView · WorkspaceView · ChatView · GraphView · ImportView
 │
 ├── api/                        后端 · FastAPI + langgraph
 │   ├── main.py                 应用入口、CORS、路由注册、异常处理
@@ -73,13 +70,14 @@ fina_rag/
 │   ├── graphs/
 │   │   ├── ingest/             导入图：state · nodes · graph
 │   │   └── retrieval/          检索图：state · nodes · graph（Send 条件并行扇出）
-│   ├── routers/                auth · ingest · chat
+│   ├── routers/                auth · ingest · chat · graph
+│   ├── graph_backfill.py       历史文档核对与图谱回填
 │   └── services/               真实客户端与业务逻辑（见下）
 │
 ├── embedding_service.py        本机 BGE-M3 向量服务（Conda py311 独立进程）
 ├── examples/retrieval/         三份纯文本样例：银行 / 证券 / 保险
 ├── node_checks/                单节点复测脚本、样本与结果
-├── tests/                      test_skeleton.py（骨架契约）· test_ingest.py（导入）
+├── tests/                      test_skeleton.py · test_ingest.py · test_graph.py
 ├── init_postgresql.sql         用户表与导入任务表
 ├── .CLAUDE/                    详细设计文档
 ├── CLAUDE.md                   索引与关键决策速查
@@ -91,81 +89,145 @@ fina_rag/
 | 文件 | 职责 |
 |---|---|
 | `mineru.py` · `media.py` · `markdown.py` | MinerU 转换、图片与表格处理、结构化切块 |
-| `vector_store.py` | 对接本机 BGE-M3 服务，Milvus 建集合、写入与混合检索 |
-| `retrieval.py` | RRF 融合、重排、断崖过滤 |
+| `vector_store.py` | 对接本机 BGE-M3 服务，Milvus 建集合、写入与批次管理 |
+| `retrieval.py` | Milvus 混合检索、RRF 融合、图谱扩展与原文回查、重排和断崖过滤 |
+| `graph_structure.py` · `graph_store.py` | 章条结构、同文引用、Neo4j 写入与查询 |
 | `chat_models.py` · `chat_store.py` · `web_search.py` | 意图/生成模型调用、会话存储、可选 MCP 联网 |
 | `ingest_models.py` · `ingest_history.py` · `task_registry.py` | 领域判定、导入历史、任务队列与执行器 |
 | `users.py` · `mock_store.py` | PostgreSQL 用户校验，未配置 DSN 时回退内存 |
 
 ## 系统架构
 
-![fina_rag 系统架构](architecture.svg)
+[![fina_rag 系统架构，左侧为导入，右侧为检索，中间为共享服务，下方为连续条款引用示例](architecture.svg)](architecture.png)
 
-> 矢量图源文件 [architecture.svg](architecture.svg)，另附 2 倍分辨率位图 [architecture.png](architecture.png)。
-> 连线颜色区分链路：松绿为导入链路，黄铜为检索链路，墨色为接入与账号；方框右上角标签是部署位置。
+[打开矢量图](architecture.svg) · [查看 2 倍分辨率 PNG](architecture.png)
 
-要点：
+**Milvus 保存可检索的原文和向量，Neo4j 保存条款之间的关系。** 两者通过文档、导入批次和块序号对齐。启用图谱后，导入先完成向量入库，再写图谱。检索先融合本地候选，再沿图谱查找相关条款，回到 Milvus 取原文，最后统一重排。
 
-- 前端直连后端，不走代理；导入进度与问答答案都是 SSE 流。
-- 导入任务交给**常驻 worker** 消费队列，整个图在线程里跑完，不受请求生命周期影响。
-- 导入与检索**共用同一个 BGE-M3 服务**输出 dense(1024) + sparse 混合向量，单进程预热一次，串行处理请求。
-- 基础设施全在云端独立部署，本仓库不写 docker-compose，只配连接串。
-- 导入与检索都要求**单个后端 worker**，多进程下 SSE 订阅会连到没有该任务的进程。
+图中采用当前学习环境的部署方式，服务地址由各自的环境变量决定。
+
+| 位置 | 组件与职责 |
+|---|---|
+| 本机 | Vue 3 前端直连 FastAPI，LangGraph 编排导入与问答。独立的 BGE-M3 服务使用 Intel XPU，供两条流程共用 |
+| 虚拟机 | PostgreSQL 保存用户、权限与导入历史，MongoDB 保存会话，MinIO 保存图片，Milvus 保存文本块和稠密、稀疏向量 |
+| 云端 | 银行、证券、保险共用一个 Neo4j 数据库，按 `domain` 区分领域 |
+| 外部接口 | MinerU 解析文档，LLM 和视觉模型处理内容，TextReRank 负责重排，可选 MCP 工具提供网页结果 |
 
 ## 导入流程
 
+`POST /api/ingest/upload` 校验文件并返回 HTTP 202 和 `task_id`。常驻 worker 从队列取出任务，在线程中执行[导入图](api/graphs/ingest/graph.py)。前端通过 `GET /api/ingest/tasks/{task_id}/events` 订阅或重放 SSE 事件。
+
 ```mermaid
 flowchart TD
-    U["上传 docx / doc / md / pdf"] --> S["save_file<br/>暂存到 STORAGE_ROOT/扩展名/任务ID"]
-    S --> C["convert_mineru<br/>pdf / docx / doc 走 MinerU 异步接口<br/>md 直接跳过"]
-    C --> M["process_media<br/>图片 → MinIO + 视觉模型摘要<br/>表格 → LLM 摘要<br/>产出 &lt;原名&gt;.enriched.md"]
-    M --> D{"classify_domain<br/>LLM 判定领域"}
-    D -- "banking / securities / insurance" --> K["chunk<br/>按标题与条文分段，短节合并<br/>长节细分，图表原子化"]
-    K --> E["embed_store<br/>BGE-M3 dense + sparse → Milvus"]
-    D -- "other" --> X["cleanup<br/>删除本任务的全部文件与图片"]
-    E --> OK(["任务完成 · stored_count"])
-    X --> NG(["任务失败 · 附失败原因"])
+    U["上传 PDF / DOC / DOCX / MD"] --> S["save_file · 保存原件并计算 SHA-256"]
+    S --> C["convert_mineru · 转为 Markdown，MD 直接复用"]
+    C --> M["process_media · 图片入 MinIO，生成图表摘要"]
+    M --> D{"classify_domain · 判断领域"}
+    D -->|其他领域| X["cleanup · 清理本任务文件与图片，任务失败"]
+    D -->|银行、证券、保险| K["chunk · 结构化切块，按需保留条文映射"]
+    K --> E["embed_store · BGE-M3 编码，写入并核对 Milvus"]
+    E --> A{"存在 section_links？"}
+    A -->|否| OK(["任务完成 · stored_count"])
+    A -->|是| G["graph_store · 按文档写入 Neo4j"]
+    G -->|成功| OK
+    G -->|失败| W["记录 graph_error，保留向量，支持回填"]
+    W --> OK
 ```
 
-- **领域不符不抛异常**：把 `domain` 置为 `other` 并由条件边路由到 `cleanup`。抛异常会让 langgraph 中断，清理节点没机会执行、文件残留。
-- **后续节点以 `.enriched.md` 为准**：图片保留语法并在其下追加 `> 图片摘要：xxx`，摘要与图片落在同一块，向量化能吃到摘要。
-- **表格是原子块**：摘要拼在表格前，切块时不拆散，超长也硬保留 —— 摘要负责被找到，原表负责被展示。
-- **Milvus 写入按 `doc_id` 换代**：`doc_id` 是原始文件的 SHA-256，新批次写入并核对数量后才清理同文档的旧批次。
-- **节点进度走 SSE**：事件端点会重放任务已产生的全部事件，页面刷新后重新订阅即可恢复流程。
+| 阶段 | 关键 State 与数据处理 |
+|---|---|
+| 原件与解析 | `doc_id` 为原件 SHA-256，`task_id` 同时用作 `import_id`。原件、转换结果和 `.enriched.md` 分任务存放，后续处理读取 `enriched_md_path` |
+| 媒体与分类 | 图片保留对象地址和视觉摘要，表格保留原表及 LLM 摘要。图表各自成块，摘要用于编码。分类结果为 `banking`、`securities`、`insurance` 或 `other` |
+| 切块与映射 | 先识别标题、章节和条号，再合并同级相邻短节、拆分超长正文。启用 Neo4j 时同时生成 `section_links`，保留一条多块、多条一块的对应关系 |
+| 向量入库 | 自动创建缺失的集合，已有集合先校验结构。批量写入 1,024 维稠密向量、稀疏向量、正文及元数据，核对新批次数量后再清理同一 `doc_id` 的旧批次 |
+| 图谱写入 | 有映射时才执行 `graph_store`。在单个事务内替换该文档的结构，成功返回 `graph_count`。图谱写入失败时，导入仍可显示完成，需从节点事件确认图谱状态 |
+
+配置 PostgreSQL 后，`ingest_tasks` 保存任务状态、入库数和按序记录的事件。导入页的「查看流程」可回放各节点耗时与失败信息。
 
 ## 检索流程
 
+`POST /api/chat/stream` 启动[检索图](api/graphs/retrieval/graph.py)。金融问题先并行召回，**图谱扩展在 RRF 融合之后、重排之前执行**。闲聊与无匹配结果各有独立分支。
+
 ```mermaid
 flowchart TD
-    Q["用户提问"] --> L["load_session<br/>MongoDB 取最近 N 条历史"]
-    L --> I{"classify_intent<br/>是否金融相关？领域可多选<br/>结合历史改写问题"}
-    I -- 不相关 --> CH["chitchat<br/>强制带【金融检索助手】提醒"]
-    I -- 相关 --> H["hybrid_search<br/>dense + sparse 混合检索"]
-    I -- 相关 --> Y["hyde_search<br/>LLM 写假想文档再检索"]
-    I -- 相关 --> W["mcp_web_search<br/>默认关闭"]
-    H --> F["fusion<br/>RRF 只融两路向量<br/>web 按原顺序追加"]
+    Q["用户提问"] --> L["load_session · 加载会话历史"]
+    L --> I{"classify_intent · 判断意图、选择领域、改写问题"}
+    I -->|非金融| CH["chitchat · 带提醒的闲聊"]
+    I -->|金融| P["并行召回"]
+    P --> H["hybrid_search<br/>改写问题混合检索"]
+    P --> Y["hyde_search<br/>假想文档混合检索"]
+    P --> W["mcp_web_search<br/>可选网页搜索"]
+    H --> F["fusion · 两路本地候选做 RRF，另保留网页"]
     Y --> F
     W --> F
-    F --> R["rerank<br/>TextReRank 重排"]
-    R --> C{"cliff_filter<br/>断崖检测"}
-    C -- 有文档 --> B["build_prompt<br/>主要依据预算倾斜"]
-    B --> G["generate<br/>流式生成 + 引用"]
-    C -- 无文档 --> N["not_found<br/>不调用生成模型"]
-    CH --> SV["save_session<br/>整轮写入 MongoDB"]
-    G --> SV
+    F --> A{"图谱和扩展均开启<br/>且 fused_docs 非空？"}
+    A -->|否| R["rerank · TextReRank 统一重排"]
+    A -->|是| G["graph_expand · Neo4j 扩展，Milvus 回查原文"]
+    G -->|新增候选或降级保留原候选| R
+    R --> C{"cliff_filter · 过滤与选材后有结果？"}
+    C -->|是| B["build_prompt · 分配上下文预算，编排引用"]
+    B --> T["generate · 先发引用，再流式输出答案"]
+    C -->|否| N["not_found · 返回未找到提示"]
+    CH --> SV["save_session · 保存整轮对话、引用与检索轨迹"]
+    T --> SV
     N --> SV
 ```
 
-- **三路并行且各自降级**：任一路失败只记日志、置空结果、写各自的 `*_error`，不影响其余两路。
-- **RRF 只融两路向量检索**（混合向量 + HyDE），`score = Σ weight / (k + rank)`。
-  MCP web 检索没有相关性分数、且本地知识库权威性更高，所以不进 RRF，只按原顺序追加到候选集尾部，照样进重排。
-- **断崖检测**三选一即截断：绝对下限 `RERANK_MIN_SCORE`、相邻绝对分差 `RERANK_ABS_GAP`、相邻相对分差 `RERANK_REL_GAP`。
-  只靠相对断崖分数分布会漂移，只靠绝对阈值很难长期调准，所以两者结合。
-- **知识库优先**：重排原分达到 `RERANK_LOCAL_MIN_SCORE` 的 Milvus 片段在选材时加 `RERANK_LOCAL_BONUS` 分，
-  并按 `RERANK_LOCAL_CONTEXT_WEIGHT` 获得更大的上下文预算；网页只作补充。设加分为 0 关闭整套策略。
-- **完全没有文档时走 `not_found`，不调生成 LLM** —— 金融场景编造答案的危害远大于说没找到。
-- **会话整轮写入**：本轮提问只在图状态里，直到 `save_session` 才写入，所以不会被重复计入历史。
-  助手消息同时保存 `citations` 与 `trace`，前端可回看分支、改写、各路数量、融合与重排结果。
+1. **并行召回。** 改写问题和 HyDE 假想文档分别经 BGE-M3 编码，在目标领域内进行 Milvus 稠密、稀疏加权混合检索。MCP 默认关闭。单路失败记录对应的 `*_error`，其余分支继续。所有已启用的通道都失败时，`fusion` 报错。
+2. **融合与扩展。** 两路本地结果按 `chunk_id` 去重，按加权 RRF 计算 `Σ weight / (k + rank)`，得到 `fused_docs`。网页不参与 RRF。图谱扩展成功后，`candidates = fused_docs + graph_docs + web_docs`。跳过扩展或扩展失败时，保留本地融合结果与网页。
+3. **重排与选材。** TextReRank 对全部候选打分。先按模型原分检查最低分、相邻绝对分差和相对分差，并应用 `RERANK_MIN_DOCS` 保底。达到 `RERANK_LOCAL_MIN_SCORE` 和 `RERANK_MIN_SCORE` 两个门槛的知识库片段获得 `RERANK_LOCAL_BONUS` 加分，再按选材分取前 `RERANK_TOP_N` 个候选。引用仍展示原分，设加分为 0 可关闭知识库优先策略。
+4. **回答与追溯。** `build_prompt` 按 `RERANK_LOCAL_CONTEXT_WEIGHT` 给主要依据分配更多字符，生成 `context_sections`、`context` 和对应的 `citations`。没有可用资料时走 `not_found`，跳过答案生成。会话保存引用与 `trace`，可回看分支、改写、各路数量、重排结果和图谱路径。
+
+## Neo4j 结构知识图谱
+
+### 图谱如何连接条款与原文
+
+[结构构建模块](api/services/graph_structure.py)将切块前的章节、条号与切块后的序号对齐。图谱包含领域 `Domain`、文档 `Document`、章节 `Chapter`、条款 `Article` 和文本块 `Chunk` 五类节点，均带有 `FinaKG` 标签。Neo4j 只保存结构、标题与定位信息，原文和向量保留在 Milvus。
+
+| 关系 | 方向 | 用途 |
+|---|---|---|
+| `CONTAINS` | 领域 → 文档 → 章节 → 条款 | 保留标题层级，允许多级章节或文档直接包含条款 |
+| `HAS_CHUNK` | 条款、章节或文档 → 文本块 | 将结构映射到实际块，无条号的正文也可定位 |
+| `NEXT` | 条款 → 下一条款 | 按原文顺序连接相邻条文，查询时可双向遍历 |
+| `REFERENCES` | 引用条款 → 被引用条款 | 解析同一文档内可唯一定位的显式条号及连续区间，去重并排除自引用 |
+
+**连续条款示例。** SEC-06《证券期货投资者适当性管理办法》第四十一条引用“第十八条至第二十四条”。两个端点均唯一且按原文正序出现时，解析器会将中间五条也建立为引用，共得到七条关系。它沿实际条文顺序展开，保留“条之一”等插入条款。端点缺失、重号或逆序时不推断中间范围。当前不做跨法规语义推断。
+
+**从图谱取回证据。** [图谱查询](api/services/graph_store.py)默认从 RRF 前 3 个本地块出发，优先顺序为引用条款、同条续文、反向引用、相邻条款。排除已融合的块，按目标块去重，最多新增 6 块。[原文回查](api/services/retrieval.py)同时核对 `doc_id`、`import_id`、`chunk_index` 和 `domain`，并把来源条号、目标条号和关系保存在 `graph_path`。引用关系数与召回块数可以不同，多条条文可能共用一个块，其他引用也会占用扩展名额。
+
+**浏览与验证。** 具有 `retrieve` 权限的用户可在[知识图谱页](http://127.0.0.1:5173/graph)选择证券领域，搜索“第四十一条”，打开 SEC-06 的对应节点。点击相邻节点查看关系，点击文本块回查 Milvus 原文。前端通过 `/api/graph/search` 和 `/api/graph/neighbors` 访问后端。单节点验证与 State 快照说明见 [node_checks](node_checks/README.md#图谱扩展召回单节点)。
+
+### 启用与调节
+
+从 [.env.example](.env.example) 复制 `NEO4J_*` 分组到根目录 `.env`，填写 URI、用户名、密码和数据库名，修改后重启后端。当前学习环境使用未加密的 `bolt://host:7687`，启用 TLS 后按服务端证书与路由方式选择连接协议。首次写入会创建 `FinaKG.key` 唯一约束及 `FinaKG.doc_id` 索引。
+
+| 配置项 | 默认值 | 作用 |
+|---|---|---|
+| `NEO4J_ENABLED` | `false` | 设为 `true` 后启用导入建图、图谱浏览和历史回填 |
+| `NEO4J_EXPAND_ENABLED` | `true` | 单独控制检索扩展，关闭后仍可建图与浏览 |
+| `NEO4J_SEED_TOP_K` | `3` | 从融合结果中选取的起始块数 |
+| `NEO4J_EXPAND_TOP_K` | `6` | 图谱新增的去重文本块上限 |
+| `NEO4J_TIMEOUT_SECONDS` | `5` | 图谱读取与关联原文回查的超时秒数 |
+
+### 历史文档回填
+
+在项目根目录执行[回填工具](api/graph_backfill.py)，保留原切块配置，回填期间避免同时重新导入相同文件。
+
+```powershell
+# 只读核对 Milvus 与 STORAGE_ROOT/md 下的 enriched.md
+uv run python -m api.graph_backfill
+# 将核对通过的文档写入 Neo4j
+uv run python -m api.graph_backfill --apply
+# 只处理一批，将任务编号替换为实际值
+uv run python -m api.graph_backfill --task t-实际任务编号 --apply
+```
+
+回填复用已有 Markdown 和 Milvus 块，不调用 MinerU、LLM 或向量服务，也不写 Milvus。工具逐块核对批次、序号、标题、类型和正文。块数不同时尝试复现旧版纯文本切法（`a33d2cb`），仅在原文可唯一定位且核对通过时沿用原块号。已被替换的旧批次跳过，数据不匹配或存在多个有效批次时拒绝写入该文档。
+
+### 连续引用修复验证
+
+- **回填核对**覆盖 14 份历史文档、603 个文本块。四处连续引用共补入 20 条关系，`REFERENCES` 从 210 条增至 230 条。该批数据回读共 2,075 个节点、4,365 条关系。
+- **单节点测试**以 SEC-06 第四十一条所在块为输入。默认最多扩展 6 块，其中命中区间内的第二十三条和第二十四条。仅在测试进程中将上限调至 12 后，第十八条至第二十四条全部命中，对应 `chunk_index` 12 至 15。架构图底部画出了这组映射。
 
 ## 权限
 
@@ -202,6 +264,7 @@ flowchart TD
 | LLM | 领域判定、表格摘要、意图识别、HyDE、答案生成 | `LLM_BASE_URL` · `LLM_MODEL` · `LLM_API_KEY` |
 | BGE-M3 向量服务 | 导入与检索 | `BGE_M3_MODEL_PATH` · `BGE_M3_DEVICE` · `BGE_M3_BATCH_SIZE` |
 | Milvus | 导入与检索 | `MILVUS_URI` · `MILVUS_TOKEN` · `MILVUS_COLLECTION` |
+| Neo4j | 结构图谱，可选 | `NEO4J_ENABLED` · `NEO4J_URI` · `NEO4J_USERNAME` · `NEO4J_PASSWORD` · `NEO4J_DATABASE` |
 | MinerU | pdf / docx / doc | `MINERU_API_TOKEN` |
 | MinIO + 视觉模型 | 文档含图片 | `MINIO_*` · `VLM_BASE_URL` · `VLM_MODEL` · `VLM_API_KEY` |
 | 重排 | 检索 | `RERANK_API_KEY` · `RERANK_MODEL` |

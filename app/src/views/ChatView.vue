@@ -63,7 +63,18 @@ const domainNames: Record<string, string> = {
   insurance: '保险',
   securities: '证券',
 }
-const channelNames: Record<string, string> = { hybrid: '混合检索', hyde: 'HyDE', web: '网络检索' }
+const channelNames: Record<string, string> = {
+  hybrid: '混合检索',
+  hyde: 'HyDE',
+  web: '网络检索',
+  graph: '图谱扩展',
+}
+const graphRelations = {
+  NEXT: '相邻',
+  SAME_ARTICLE: '同条续文',
+  REFERENCES: '引用',
+  REFERENCED_BY: '被引用',
+}
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -334,6 +345,10 @@ onMounted(async () => {
                 {{ cite.title }}
               </a>
               <span v-else>{{ cite.title }}</span>
+              <span v-if="cite.graph_path"
+                >图谱 · {{ cite.graph_path.from_title }}
+                {{ graphRelations[cite.graph_path.relation] }} {{ cite.graph_path.to_title }}</span
+              >
               <span v-if="cite.chunk_index != null">块 {{ cite.chunk_index + 1 }}</span>
               <el-tag
                 size="small"
@@ -358,13 +373,18 @@ onMounted(async () => {
               混合检索 {{ message.trace.recall.hybrid }} 条　HyDE {{ message.trace.recall.hyde }} 条
               　融合 {{ message.trace.fused?.length }} 条 · 网络
               {{ message.trace.web_enabled ? message.trace.recall.web + ' 条' : '未启用' }}
+              <template v-if="message.trace.recall.graph != null">
+                · 图谱扩展 {{ message.trace.recall.graph }} 条</template
+              >
             </p>
             <p v-for="(reason, key) in message.trace.errors" :key="key" class="warning">
               {{ channelNames[key] ?? key }}失败，已跳过（{{ reason }}）
             </p>
             <ol v-if="message.trace.reranked?.length">
               <li v-for="(doc, i) in message.trace.reranked" :key="i">
-                <span v-if="doc.source">{{ doc.source === 'local' ? '知识库' : '网络' }} · </span>
+                <span v-if="doc.source"
+                  >{{ doc.graph_path ? '图谱扩展' : doc.source === 'local' ? '知识库' : '网络' }} ·
+                </span>
                 原分 {{ doc.score.toFixed(4) }}
                 <span
                   v-if="doc.ranking_score != null && doc.ranking_score !== doc.score"

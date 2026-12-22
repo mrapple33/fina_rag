@@ -1,5 +1,28 @@
 # 导入与检索节点验证
 
+## 图谱扩展召回单节点
+
+[graph_expand.py](graph_expand.py) 直接构造融合结果和一个模拟网页，只调用 `graph_expand`。
+真实用例按 [样本](data/graph_expand.json) 读取已回填文档，跳过向量化、重排和生成。
+检查关联路径、原文、批次、去重、候选顺序和输入是否被修改。
+
+~~~powershell
+uv run python -m node_checks graph_expand_bank
+uv run python -m node_checks graph_expand_sec
+uv run python -m node_checks graph_expand_ins
+uv run python -m node_checks graph_expand
+uv run python -m node_checks graph_expand_range_bank
+uv run python -m node_checks graph_expand_range_sec
+uv run python -m node_checks graph_expand_range_ins
+uv run python -m node_checks graph_expand_range_sec06
+~~~
+
+[连续条款样本](data/graph_ranges.json)要求输入块只写明区间，且返回的 `REFERENCES` 路径指向区间内部的指定条文。每次只调用一次 `graph_expand`，沿用项目配置的候选上限。
+另可用 `uv run python -m node_checks graph_expand_range_sec06_full` 将该用例的扩展上限临时设为 12，检查第十八条至第二十四条的正文是否全部召回，不改动 `.env`。
+
+三领域联合快照写入 [results/graph_expand.json](results/graph_expand.json)，含真实原文，仅保留在本地。
+使用 `uv run python -m node_checks graph_expand_control` 可单独执行模拟两库的对照用例。
+
 ## 知识库优先与回答排版
 
 以下用例分别构造输入，不连接外部服务。三个单节点命令使用默认优先策略并输出 JSON 到 `results/`。

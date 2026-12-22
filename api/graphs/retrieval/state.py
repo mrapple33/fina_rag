@@ -29,6 +29,8 @@ class RetrievalState(TypedDict, total=False):
 
     # RRF 融合后的两路向量结果
     fused_docs: list[dict[str, Any]]
+    graph_docs: list[dict[str, Any]]
+    graph_error: str
     # 送入 rerank 的完整候选集（融合结果 + web 结果）
     candidates: list[dict[str, Any]]
 

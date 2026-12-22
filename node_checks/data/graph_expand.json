@@ -1,0 +1,5 @@
+[
+  {"domain":"banking","prefix":"BANK-03_","index":2,"from":"第九条","to":"第十六条","query":"同一笔债权能否拆分分类，例外是什么？"},
+  {"domain":"securities","prefix":"SEC-03_","index":12,"from":"第二十七条","to":"第二十三条","query":"控股子公司发生哪些重大事件时，上市公司需要履行信息披露义务？"},
+  {"domain":"insurance","prefix":"INS-01_","index":10,"from":"第二十七条","to":"第四十三条","query":"故意制造保险事故后，哪些情况下还应退还保单现金价值？"}
+]

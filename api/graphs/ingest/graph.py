@@ -1,7 +1,7 @@
 """导入流程编排。
 
 save_file -> convert_mineru -> process_media -> classify_domain
-                                                  ├─ 合规 ─> chunk -> embed_store -> END
+                                                  ├─ 合规 ─> chunk -> embed_store -> [graph_store]
                                                   └─ 不合规 ─> cleanup -> END
 """
 
@@ -23,6 +23,7 @@ def build_ingest_graph():
     graph.add_node("cleanup", nodes.cleanup)
     graph.add_node("chunk", nodes.chunk)
     graph.add_node("embed_store", nodes.embed_store)
+    graph.add_node("graph_store", nodes.store_graph)
 
     graph.add_edge(START, "save_file")
     graph.add_edge("save_file", "convert_mineru")
@@ -36,7 +37,12 @@ def build_ingest_graph():
     )
 
     graph.add_edge("chunk", "embed_store")
-    graph.add_edge("embed_store", END)
+    graph.add_conditional_edges(
+        "embed_store",
+        lambda s: "graph_store" if s.get("section_links") else END,
+        ["graph_store", END],
+    )
+    graph.add_edge("graph_store", END)
     graph.add_edge("cleanup", END)
 
     return graph.compile()

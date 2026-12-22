@@ -207,6 +207,12 @@ onUnmounted(() => controller.abort())
         <div v-if="!hidden && task.expanded" class="details">
           <NodeFlow v-if="task.nodes.length || task.subscribed" :nodes="task.nodes" />
           <span v-else-if="!task.streamError">没有可回放的节点</span>
+          <p
+            v-if="task.nodes.some((n) => n.name === 'graph_store' && n.status === 'failed')"
+            class="error"
+          >
+            向量已入库，图谱写入失败。可按任务编号 {{ task.task_id }} 回填。
+          </p>
         </div>
         <p v-if="task.error" class="error">{{ task.error }}</p>
         <p v-if="task.streamError" class="error">

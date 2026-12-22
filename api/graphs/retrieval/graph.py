@@ -3,7 +3,7 @@
 load_session -> classify_intent
     ├─ 不相关 -> chitchat -> save_session -> END
     └─ 相关 -> [hybrid_search | hyde_search | mcp_web_search]  三路并行
-                  -> fusion -> rerank -> cliff_filter
+                  -> fusion -> [graph_expand] -> rerank -> cliff_filter
                         ├─ 有文档 -> build_prompt -> generate -> save_session -> END
                         └─ 无文档 -> not_found -> save_session -> END
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
+from api.core.config import settings
 from api.graphs.retrieval import nodes
 from api.graphs.retrieval.state import RetrievalState
 
@@ -37,6 +38,7 @@ def build_retrieval_graph(*, persist_session: bool = True):
     for name in PARALLEL_SEARCH_NODES:
         graph.add_node(name, getattr(nodes, name))
     graph.add_node("fusion", nodes.fusion)
+    graph.add_node("graph_expand", nodes.graph_expand)
     graph.add_node("rerank", nodes.rerank)
     graph.add_node("cliff_filter", nodes.cliff_filter)
     graph.add_node("build_prompt", nodes.build_prompt)
@@ -56,7 +58,16 @@ def build_retrieval_graph(*, persist_session: bool = True):
     for name in PARALLEL_SEARCH_NODES:
         graph.add_edge(name, "fusion")
 
-    graph.add_edge("fusion", "rerank")
+    graph.add_conditional_edges(
+        "fusion",
+        lambda s: (
+            "graph_expand"
+            if (settings.neo4j.enabled and settings.neo4j.expand_enabled and s["fused_docs"])
+            else "rerank"
+        ),
+        ["graph_expand", "rerank"],
+    )
+    graph.add_edge("graph_expand", "rerank")
     graph.add_edge("rerank", "cliff_filter")
     graph.add_conditional_edges(
         "cliff_filter",

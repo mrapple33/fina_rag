@@ -182,6 +182,21 @@ class MilvusSettings(_Base):
     hybrid_sparse_weight: float = 0.2
 
 
+# --------------------------------------------------------------------------- Neo4j
+class Neo4jSettings(_Base):
+    model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "NEO4J_"})
+
+    enabled: bool = False
+    uri: str = ""
+    username: str = "neo4j"
+    password: str = Field("", repr=False)
+    database: str = "neo4j"
+    timeout_seconds: float = Field(5, gt=0, le=120)
+    expand_enabled: bool = True
+    seed_top_k: int = Field(3, ge=1, le=20)
+    expand_top_k: int = Field(6, ge=1, le=30)
+
+
 # --------------------------------------------------------------------------- MinIO
 class MinIOSettings(_Base):
     model_config = SettingsConfigDict(**{**_Base.model_config, "env_prefix": "MINIO_"})
@@ -313,6 +328,7 @@ class Settings:
         self.prompt = PromptSettings()
         self.bge_m3 = BGEM3Settings()
         self.milvus = MilvusSettings()
+        self.neo4j = Neo4jSettings()
         self.minio = MinIOSettings()
         self.mongo = MongoSettings()
         self.postgres = PostgresSettings()

@@ -34,6 +34,11 @@ def configuration():
         "gpu": runtime.get("gpu"),
         "web": cfg.mcp_web.enabled,
         "collection": cfg.milvus.collection,
+        **(
+            {"graph": {"seeds": cfg.neo4j.seed_top_k, "limit": cfg.neo4j.expand_top_k}}
+            if cfg.neo4j.enabled and cfg.neo4j.expand_enabled
+            else {}
+        ),
         "retrieve": cfg.retrieve.model_dump(),
         "fusion": cfg.fusion.model_dump(),
         "rerank": cfg.rerank.model_dump(exclude={"api_key", "instruct"}),
@@ -56,6 +61,11 @@ def collect(graph, question):
         "rewritten_query": state.get("rewritten_query"),
         "domains": state.get("domains", []),
         "citations": state["citations"],
+        **(
+            {"graph_paths": [d["graph_path"] for d in state["graph_docs"]]}
+            if "graph_docs" in state
+            else {}
+        ),
         "branch": "generate" if contexts else "not_found" if state["relevant"] else "chitchat",
         "errors": {k: v for k, v in state.items() if k.endswith("_error")},
         "elapsed_s": round(time.perf_counter() - start, 3),

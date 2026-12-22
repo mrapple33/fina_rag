@@ -1,0 +1,6 @@
+{
+  "BANK-01": {"domain":"banking","prefix":"BANK-01_","index":28,"from":"第七十八条","range":"第七十三条至第七十七条","to":"第七十五条","query":"商业银行哪些行为会导致直接责任人员受到处罚？"},
+  "SEC-01": {"domain":"securities","prefix":"SEC-01_","index":33,"from":"第七十三条","range":"第六十六条至第七十条","to":"第六十七条","query":"收购上市公司股份需要遵守哪些规定？"},
+  "INS-01": {"domain":"insurance","prefix":"INS-01_","index":70,"from":"第一百七十一条","range":"第一百六十条至第一百七十条","to":"第一百六十五条","query":"保险机构受到哪些处罚时，直接负责人员也会被追责？"},
+  "SEC-06": {"domain":"securities","prefix":"SEC-06_","index":23,"from":"第四十一条","range":"第十八条至第二十四条","to":"第二十三条","query":"第四十一条第十项引用了哪些适当性管理规定？"}
+}

@@ -7,7 +7,15 @@ export interface SessionInfo {
   updated_at: string
 }
 
+export interface GraphPath {
+  seed: string
+  from_title: string
+  to_title: string
+  relation: 'NEXT' | 'SAME_ARTICLE' | 'REFERENCES' | 'REFERENCED_BY'
+}
+
 export interface Citation {
+  graph_path?: GraphPath
   chunk_id: string | null
   title: string
   source: 'local' | 'web'
@@ -23,7 +31,7 @@ export interface RetrievalTrace {
   domains?: string[]
   rewritten_query?: string
   web_enabled?: boolean
-  recall?: { hybrid: number; hyde: number; web: number }
+  recall?: { hybrid: number; hyde: number; web: number; graph?: number }
   errors?: Record<string, string>
   fused?: { chunk_id: string; score: number }[]
   reranked?: {
@@ -32,6 +40,7 @@ export interface RetrievalTrace {
     source?: 'local' | 'web'
     score: number
     ranking_score?: number | null
+    graph_path?: GraphPath
   }[]
   kept?: number
 }

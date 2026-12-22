@@ -26,6 +26,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: Permission.RETRIEVE },
       },
       {
+        path: 'graph',
+        name: 'graph',
+        component: () => import('@/views/GraphView.vue'),
+        meta: { permission: Permission.RETRIEVE },
+      },
+      {
         path: 'import',
         name: 'import',
         component: () => import('@/views/ImportView.vue'),

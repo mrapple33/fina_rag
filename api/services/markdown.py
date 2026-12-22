@@ -120,6 +120,9 @@ class _Section:
     label: str = ""
     kind: str = "text"
     summary: str = ""
+    path: tuple[tuple[int, str], ...] = ()
+    article: int | None = None
+    origins: tuple[int, ...] = ()
 
     def labeled(self) -> str:
         return f"{self.label}\n{self.content}" if self.label else self.content
@@ -132,16 +135,20 @@ def _sections(text: str, file_title: str) -> Iterator[_Section]:
     pending = []
     title, parent, label = file_title, "", ""
     siblings = None
+    article = None
 
     def flush():
         content = "".join(pending).strip()
         pending.clear()
         if content:
-            yield _Section(title, parent, content, siblings, label)
+            yield _Section(
+                title, parent, content, siblings, label, path=tuple(stack.values()), article=article
+            )
 
     for i, block in enumerate(parts):
         if block.kind == "heading":
             yield from flush()
+            article = None
             title = heading(block)
             chapter = _CHAPTER.match(title)
             level = block.level
@@ -157,6 +164,7 @@ def _sections(text: str, file_title: str) -> Iterator[_Section]:
             label = block.text.strip()
         elif block.kind == "article":
             yield from flush()
+            article = i
             parent_id, parent = stack[max(stack)] if stack else (-1, "")
             title, label = block.text, ""
             siblings = (parent_id, 0)
@@ -177,7 +185,15 @@ def _sections(text: str, file_title: str) -> Iterator[_Section]:
                     block.text += match[0]
                     after.text = after.text[match.end() :]
             yield from flush()
-            yield _Section(title, parent, block.text.strip(), kind=block.kind, summary=summary)
+            yield _Section(
+                title,
+                parent,
+                block.text.strip(),
+                kind=block.kind,
+                summary=summary,
+                path=tuple(stack.values()),
+                article=article,
+            )
         else:
             pending.append(block.text)
     yield from flush()
@@ -192,7 +208,9 @@ def _join(left: _Section, right: _Section) -> _Section | None:
     title = f"{left.title}、{right.title}"
     if len(content) > settings.chunk.max_size or len(title.encode()) > 4096:
         return None
-    return _Section(title, left.parent, content, left.siblings)
+    return _Section(
+        title, left.parent, content, left.siblings, origins=left.origins + right.origins
+    )
 
 
 def _merge_small(sections: list[_Section]) -> Iterator[_Section]:
@@ -251,14 +269,42 @@ def _split(text: str) -> Iterator[str]:
         yield tail
 
 
-def chunk_markdown(text: str, file_title: str) -> list[dict]:
+@dataclass
+class SectionLink:
+    path: tuple[tuple[int, str], ...]
+    article: int | None
+    title: str
+    text: str
+    chunks: list[int]
+
+
+def chunk_markdown(
+    text: str, file_title: str, *, links: list[SectionLink] | None = None
+) -> list[dict]:
     cfg = settings.chunk
     if not (0 < cfg.min_size <= cfg.max_size and 0 <= cfg.overlap < cfg.max_size):
         raise ValueError("切块配置要求 0 < min_size ≤ max_size，0 ≤ overlap < max_size")
     chunks = []
-    for section in _merge_small(list(_sections(text, file_title))):
+    sections = list(_sections(text, file_title))
+    if links is not None:
+        for item in sections:
+            item.origins = (len(links),)
+            links.append(
+                SectionLink(
+                    item.path,
+                    item.article,
+                    item.title,
+                    item.content if item.kind == "text" else "",
+                    [],
+                )
+            )
+    for section in _merge_small(sections):
         segments = _split(section.content) if section.kind == "text" else [section.content]
         for content in segments:
+            # 合并后不超过上限，拆分只可能作用于单一原始小节。
+            if links is not None:
+                for index in section.origins:
+                    links[index].chunks.append(len(chunks))
             chunks.append(
                 {
                     "title": section.title,

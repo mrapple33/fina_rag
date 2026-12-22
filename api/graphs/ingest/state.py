@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, TypedDict
 
+from api.services.markdown import SectionLink
+
 
 class IngestState(TypedDict, total=False):
     # 任务标识
@@ -27,5 +29,8 @@ class IngestState(TypedDict, total=False):
     chunks: list[dict[str, Any]]
     # 入库条数
     stored_count: int
+    section_links: list[SectionLink]
+    graph_error: str
+    graph_count: int
     # 流程失败原因（领域不符等）
     error: str

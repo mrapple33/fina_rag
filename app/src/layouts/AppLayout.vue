@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, ChatDotRound, FolderOpened, SwitchButton } from '@element-plus/icons-vue'
+import { ArrowDown, ChatDotRound, FolderOpened, Share, SwitchButton } from '@element-plus/icons-vue'
 import BrandMark from '@/components/BrandMark.vue'
 
 import { Permission, PERMISSION_LABELS, type PermissionCode } from '@/constants/permissions'
@@ -15,6 +15,8 @@ const router = useRouter()
 const navItems = computed(() => {
   const items: { name: string; path: string; label: string }[] = []
   if (auth.has(Permission.RETRIEVE)) items.push({ name: 'chat', path: '/chat', label: '知识问答' })
+  if (auth.has(Permission.RETRIEVE))
+    items.push({ name: 'graph', path: '/graph', label: '知识图谱' })
   if (auth.has(Permission.IMPORT))
     items.push({ name: 'import', path: '/import', label: '文档导入' })
   return items
@@ -46,7 +48,10 @@ function handleLogout(): void {
           :class="{ active: route.name === item.name }"
         >
           <el-icon :size="18"
-            ><component :is="item.name === 'chat' ? ChatDotRound : FolderOpened"
+            ><component
+              :is="
+                item.name === 'chat' ? ChatDotRound : item.name === 'graph' ? Share : FolderOpened
+              "
           /></el-icon>
           {{ item.label }}
         </router-link>
@@ -169,7 +174,7 @@ main {
   flex: 1;
   overflow: auto;
 }
-@media (max-width: 720px) {
+@media (max-width: 800px) {
   header {
     gap: 16px;
     height: 58px;
@@ -193,6 +198,9 @@ main {
   }
 }
 @media (max-width: 380px) {
+  .home :deep(.brand strong) {
+    display: none;
+  }
   header {
     padding: 0 10px;
     gap: 8px;

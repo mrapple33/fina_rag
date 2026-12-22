@@ -34,6 +34,8 @@ NODE_LABELS: dict[str, str] = {
     "cleanup": "清理流程文件",
     "chunk": "文档切块",
     "embed_store": "向量化并入库",
+    "graph_store": "写入结构图谱",
+    "graph_expand": "图谱关联召回",
     # 检索流程
     "load_session": "加载会话历史",
     "classify_intent": "识别问题领域",
@@ -94,7 +96,9 @@ def tracked(node_name: str) -> Callable[..., Any]:
             logger.info("[%s] 完成 | 耗时 %.2fs", node_name, elapsed)
             channel = {"hybrid_search": "hybrid", "hyde_search": "hyde", "mcp_web_search": "web"}
             reason = result.get(f"{channel[node_name]}_error") if node_name in channel else None
-            if reason:
+            if node_name in ("graph_store", "graph_expand") and result.get("graph_error"):
+                emit(node_event(node_name, label, "failed", error=result["graph_error"]))
+            elif reason:
                 emit(node_event(node_name, label, "failed", error=f"已跳过本路（{reason}）"))
             else:
                 emit(node_event(node_name, label, "done", elapsed=round(elapsed, 3)))
